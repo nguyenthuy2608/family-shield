@@ -1,6 +1,8 @@
-# Thay bằng GitHub username của từng bạn
-# /web/    @ba-username
-# /pitch/  @ba-username
-# /api/    @backend-username
-# /risk/   @ai-username
-# /docs/   @ba-username @backend-username @ai-username
+# AI: tuantruong1607 · Backend: dieplai · BA/UI-UX: nguyenthuy2608
+/risk/    @tuantruong1607
+/api/     @dieplai
+/docker-compose.yml @dieplai
+/.github/workflows/ @dieplai
+/web/     @nguyenthuy2608
+/pitch/   @nguyenthuy2608
+/docs/    @tuantruong1607 @dieplai @nguyenthuy2608
