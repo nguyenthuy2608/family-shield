@@ -2,7 +2,7 @@
 - id: fake_police
   name: Giả danh công an
   signals: [on_call, is_new_recipient, high_amount_ratio]
-  expected_level: HIGH
+  expected_level: CRITICAL
 - id: fake_bank_remote
   name: Giả danh ngân hàng, dụ cài app điều khiển
   signals: [remote_access_app, is_new_recipient]

@@ -20,10 +20,11 @@ RULES = [
 ]
 
 
+LEVELS = [(80, "CRITICAL"), (60, "HIGH"), (30, "MEDIUM"), (0, "LOW")]
+
+
 def level_of(score: int) -> str:
-    if score >= 60:
-        return "HIGH"
-    return "MEDIUM" if score >= 30 else "LOW"
+    return next(name for floor, name in LEVELS if score >= floor)
 
 
 def score(f: TxFeatures) -> dict:
