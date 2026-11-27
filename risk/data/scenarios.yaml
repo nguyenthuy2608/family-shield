@@ -1,0 +1,13 @@
+# Thư viện kịch bản lừa đảo – mỗi kịch bản là 1 test case cho model
+- id: fake_police
+  name: Giả danh công an
+  signals: [on_call, is_new_recipient, high_amount_ratio]
+  expected_level: HIGH
+- id: fake_bank_remote
+  name: Giả danh ngân hàng, dụ cài app điều khiển
+  signals: [remote_access_app, is_new_recipient]
+  expected_level: HIGH
+- id: normal_bill
+  name: Trả tiền điện cho người nhận quen
+  signals: []
+  expected_level: LOW
