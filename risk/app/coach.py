@@ -1,7 +1,7 @@
 """Coach agent (spec §7 hỏi lại, addendum-all §C/D): 2–3 yes/no questions at HIGH, parse answers into
 coaching signals. Result = OR of buttons, rule cues and (optional) LLM — answers can only raise risk."""
 from app import llm
-from app.agents.perception import perceive
+from app.agents.perception import answer_polarity, perceive
 from app.pii import pii_scrub
 
 PROMPT_VERSION = "coach.v1"
@@ -42,7 +42,10 @@ def parse(answers: list[dict], client=None) -> dict:
     texts = []
     for a in answers:
         q = BANK.get(a.get("question_id", ""))
-        if q and a.get("button") == "yes":
+        button = a.get("button")
+        if button in (None, "none") and a.get("text"):
+            button = answer_polarity(a["text"])  # "đúng rồi, ..." answers the question with yes
+        if q and button == "yes":
             out[q[1]] = 1
         if a.get("text"):
             p = perceive(a["text"])

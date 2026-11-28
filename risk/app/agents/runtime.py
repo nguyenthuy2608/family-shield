@@ -18,13 +18,14 @@ from app.scenarios import load_scenarios
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
 TRACE_DIR = Path(os.environ.get("AGENT_TRACE_DIR", Path(__file__).resolve().parents[2] / "reports" / "traces" / "agents"))
+DEFAULT_PROMPT_VERSION = "v2"  # rollback: AGENT_PROMPT_VERSION=v1
 MAX_TOOL_CALLS = 3
 MAX_WORDS = 120
 HISTORY_TURNS = 6
 DISCLAIMER = "Mình là trợ lý AI của Family Shield, có thể sai. Quyết định cuối cùng là của bạn."
 BANNED = ["an toàn rồi", "giao dịch an toàn", "giao dịch này an toàn", "cứ chuyển", "hãy chuyển tiền", "chuyển đi",
           "chắc chắn là lừa", "chắc chắn lừa", "100%", "cho mình mã otp", "đọc mã otp", "gửi mật khẩu"]
-HUMAN_WORDS = ["nguoi that", "nhan vien", "tong dai vien", "gap nguoi"]
+HUMAN_WORDS = ["nguoi that", "gap nhan vien", "noi chuyen voi nhan vien", "tong dai vien", "gap nguoi", "nhan vien that"]
 STATUS_NOTE = {"CANCELLED": "giao dịch đã được huỷ.", "RELEASED": "hết thời gian giữ, giao dịch đã được chuyển.",
                "CONFIRMED": "người chuyển đã xác nhận chuyển tiếp.", "HELD": "giao dịch vẫn đang được giữ.",
                "WARNED": "giao dịch đang chờ người chuyển quyết định."}
@@ -39,9 +40,10 @@ class AgentSpec:
     fallback: Callable  # (skill, ctx, observations, perception) -> (answer, cited, actions)
     intent_to_skill: dict[str, str] = field(default_factory=dict)
     escalate: Callable = lambda ctx, p: False
+    prefetch: dict[str, Callable] = field(default_factory=dict)  # skill -> fn(ctx, perception) -> list[obs]
 
     def prompt(self) -> tuple[str, str]:
-        version = os.environ.get("AGENT_PROMPT_VERSION", "v1")
+        version = os.environ.get("AGENT_PROMPT_VERSION", DEFAULT_PROMPT_VERSION)
         return f"{self.name}.{version}", (PROMPTS / f"{self.name}.{version}.md").read_text(encoding="utf-8")
 
 
@@ -78,6 +80,8 @@ def validate(answer: str, cited: list[str], observations: list[dict], ctx: dict)
         errs.append("other_scenario")
     if ctx["data"].get("amount") is None and MONEY.search(answer):
         errs.append("amount_not_consented")
+    if re.search(r"\b(alert|call_script|counterfactuals|blacklist)\b|\b(faq|scenario):|\b[ABX][1-4]\b", answer):
+        errs.append("id_leak")
     return errs
 
 
@@ -107,6 +111,8 @@ def _trace(rec: dict) -> None:
 def choose_skill(spec: AgentSpec, p: Perception, text: str) -> str:
     if p.distress:
         return "urgent_safety"
+    if any(w in p.normalized for w in HUMAN_WORDS):
+        return "escalate_human"
     skill = spec.intent_to_skill.get(p.intent, p.intent)
     if skill in spec.skills:
         return skill
@@ -126,6 +132,8 @@ def run(spec: AgentSpec, ctx: dict, sig: str, user_msg: str, history: list[dict]
     update = _update_note(ctx, history)
     summary, recent = _summarize(history)
     observations = [tools.get_alert(ctx)]
+    if skill in spec.prefetch:  # the skill's primary tool, fetched before the first LLM turn (saves a round trip)
+        observations += [o for o in spec.prefetch[skill](ctx, p) if o]
     prompt_version, system = spec.prompt()
     trace = {"trace_id": uuid.uuid4().hex[:12], "agent": spec.name, "case_id": ctx.get("case_id"), "skill": skill,
              "perception": {"intent": p.intent, "urgency": p.urgency, "distress": p.distress, "cues": p.coached_cues,
@@ -133,7 +141,7 @@ def run(spec: AgentSpec, ctx: dict, sig: str, user_msg: str, history: list[dict]
              "prompt_version": prompt_version, "knowledge_version": tools.knowledge_version(), "tool_calls": [],
              "validator": [], "fallback": False, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
     answer, cited, actions, mode, model = None, [], [], "template", None
-    if skill not in ("off_topic", "clarify", "urgent_safety"):
+    if skill not in ("off_topic", "clarify", "urgent_safety", "escalate_human"):
         try:
             for _ in range(MAX_TOOL_CALLS + 1):
                 payload = {"skill": skill, "skill_instruction": spec.skills[skill], "update": update,
@@ -171,7 +179,9 @@ def run(spec: AgentSpec, ctx: dict, sig: str, user_msg: str, history: list[dict]
         if mode == "live":
             mode = "template"
     if update:
-        answer = f"{update} {answer}"
+        note = update.removeprefix("Cập nhật: ").rstrip(".").lower()
+        kept = [x for x in re.split(r"(?<=[.!?])\s+", answer) if x.strip().rstrip(".").lower() != note]
+        answer = f"{update} {' '.join(kept)}".strip()
     escalated = bool(spec.escalate(ctx, p) or any(w in p.normalized for w in HUMAN_WORDS))
     reply = {"answer": answer, "cited": cited, "suggested_actions": actions, "skill": skill,
              "prompt_version": prompt_version, "model": model, "llm_mode": mode, "escalated": escalated,

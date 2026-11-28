@@ -22,19 +22,36 @@ CUES = {
 }
 PII_TAGS = ["[SĐT]", "[STK]", "[CCCD]", "[EMAIL]", "[URL]", "[TÊN]"]
 NEGATORS = ["khong co ai", "khong ai", "chua co ai", "chua ai", "chang ai", "khong he"]
-DISTRESS = ["bi bat", "de doa", "bat coc", "cuu voi", "nguy hiem", "so qua", "tien chuoc", "danh dap", "bi giu",
+DISTRESS = ["bi bat", "de doa", "bat coc", "cuu voi", "nguy hiem", "so qua", "tien chuoc", "danh dap", "bi giam", "bi giu o", "giu con",
             "hoang", "run qua"]
 INTENTS = {  # first match wins (order matters)
     "urgent_safety": DISTRESS,
     "how_to_verify": ["hoi gi", "kiem tra", "goi cho", "xac minh", "hoi the nao", "nen hoi"],
-    "what_if": ["neu khong", "gia su", "neu nhu"],
+    "what_if": ["neu khong", "gia su", "neu nhu", "thi sao"],
     "why_risky": ["vi sao", "tai sao", "sao lai", "ly do", "nguy hiem khong", "co phai lua"],
     "contacts": ["so dien thoai", "tong dai", "lien he", "bao cong an", "trinh bao", "hotline"],
     "second_scam_warning": ["lay lai tien", "thu hoi", "ho tro lay lai", "phi thu hoi"],
     "inform_family": ["bao nguoi nha", "nhan cho", "bao cho con", "bao cho me", "bao gia dinh"],
     "next_step": ["lam gi", "buoc", "tiep theo", "phai lam sao", "gio sao"],
-    "how_it_works": ["giu tien", "dong y", "du lieu", "tat ", "hoat dong", "rieng tu", "chia se"],
+    "how_it_works": ["giu tien", "dong y", "du lieu", "tat", "hoat dong", "rieng tu", "chia se", "chan duoc",
+                     "chan tien", "bao lau", "thong tin gi", "xem duoc", "co tac dung", "chac chan khong", "co sai",
+                     "bao nhieu tien", "so tien"],
 }
+
+
+AFFIRM = ["co", "dung", "dung roi", "da co", "da", "phai", "u", "uh", "um", "vang", "ok", "dung vay"]
+DENY = ["khong", "chua", "khong co", "da khong"]
+
+
+def answer_polarity(text: str) -> str | None:
+    """Leading yes/no in a free-text answer ("đúng rồi, ..." / "không, ...") -> "yes" | "no" | None."""
+    words = normalize(text).split()
+    head2, head1 = " ".join(words[:2]), (words[0] if words else "")
+    if head2 in DENY or head1 in ("khong", "chua"):
+        return "no"
+    if head2 in AFFIRM or head1 in AFFIRM:
+        return "yes"
+    return None
 
 
 @dataclass
@@ -61,6 +78,7 @@ def _teencode() -> dict[str, str]:
 
 def normalize(text: str) -> str:
     t = strip_accents(text.lower())
+    t = re.sub(r"(\d+)\s*p\b", r"\1 phut", t)  # "15p" = 15 phút
     t = re.sub(r"[^\w\s\[\]]", " ", t)
     words = [_teencode().get(w, w) for w in t.split()]
     return " ".join(words)
@@ -73,7 +91,7 @@ def _has(text: str, phrase: str) -> bool:
 def _negated(text: str, phrase: str) -> bool:
     i = text.find(phrase)
     window = text[max(0, i - 20):i]
-    return any(n in window for n in NEGATORS)
+    return any(n in window for n in NEGATORS) or re.search(r"(?:khong|chua|khong can)\s+$", window) is not None
 
 
 def perceive(text: str) -> Perception:

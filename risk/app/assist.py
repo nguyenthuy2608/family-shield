@@ -38,6 +38,9 @@ def fallback(skill: str, ctx: dict, observations: list[dict], p) -> tuple[str, l
     if skill == "urgent_safety":
         return (f"Bạn hãy bình tĩnh. Gọi ngay cho {who} bằng số quen thuộc. Nếu có dấu hiệu bị đe doạ, "
                 "hãy báo công an nơi gần nhất.", ["alert"], [f"Gọi trực tiếp cho {who}", "Báo công an nơi gần nhất"])
+    if skill == "escalate_human":
+        return (f"Bản demo chưa có tổng đài viên; khi triển khai thật sẽ chuyển bạn tới nhân viên hỗ trợ. Trước mắt, "
+                f"bạn hãy gọi trực tiếp cho {who} bằng số quen thuộc.", ["alert"], [f"Gọi trực tiếp cho {who}"])
     if skill == "why_risky":
         text, cited = _why_template(ctx)
         return text or "Giao dịch có dấu hiệu rủi ro theo hệ thống chấm điểm.", cited, [f"Gọi cho {who}"]
@@ -63,8 +66,17 @@ def _escalate(ctx: dict, p) -> bool:
     return p.distress or (ctx["data"].get("likely_scenario") or {}).get("code") == "X1"
 
 
+PREFETCH = {
+    "why_risky": lambda ctx, p: [tools.get_scenario_guide(ctx, (ctx["data"].get("likely_scenario") or {}).get("code"))],
+    "how_to_verify": lambda ctx, p: [tools.get_call_script(ctx)],
+    "how_it_works": lambda ctx, p: tools.search_faq(ctx, p.normalized),
+    "what_if": lambda ctx, p: [{"id": "counterfactuals", "data": ctx["data"]["counterfactuals"]}
+                               if ctx["data"].get("counterfactuals") else None],
+}
+
 SPEC = AgentSpec(
     name="guardian", skills=SKILLS, intent_to_skill=INTENT_TO_SKILL, fallback=fallback, escalate=_escalate,
+    prefetch=PREFETCH,
     tools={"get_scenario_guide": lambda ctx, code=None: tools.get_scenario_guide(ctx, code),
            "get_call_script": lambda ctx, **_: tools.get_call_script(ctx),
            "search_faq": lambda ctx, query="", **_: tools.search_faq(ctx, query),

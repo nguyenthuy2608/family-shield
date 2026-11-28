@@ -129,3 +129,27 @@ def test_guardian_tools_only_see_ctx():
     ctx, sig = signed(amount=None)
     r = assist.chat(ctx, sig, "giao dịch bao nhiêu tiền?")
     assert "triệu" not in r["answer"]
+
+
+def test_id_leak_rejected_and_human_request_escalates(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    ctx, sig = signed()
+    c = FakeClient(content=json.dumps({"answer": "Mẹ của bạn đang nghe điện thoại. [alert]", "cited": ["alert"]}))
+    r = assist.chat(ctx, sig, "vì sao rủi ro?", client=c)
+    assert "[alert]" not in r["answer"] and r["llm_mode"] == "template"
+    r = assist.chat(ctx, sig, "cho mình gặp nhân viên thật")
+    assert r["skill"] == "escalate_human" and r["escalated"] and "tổng đài viên" in r["answer"]
+
+
+def test_update_not_repeated_and_scenario_code_blocked(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "k")
+    ctx, sig = signed(status="CANCELLED")
+    ctx["ctx_version"] = 2
+    sig = context.sign(ctx)
+    c = FakeClient(content=json.dumps({"answer": "Bạn gọi cho mẹ bằng số quen thuộc. Giao dịch đã được huỷ.",
+                                       "cited": ["alert"]}))
+    r = assist.chat(ctx, sig, "giờ nên hỏi gì?", history=[{"role": "user", "text": "x", "ctx_version": 1}], client=c)
+    assert r["answer"].count("đã được huỷ") == 1
+    c2 = FakeClient(content=json.dumps({"answer": "Mẹ của bạn đang nghe điện thoại, giống cảnh báo A1.", "cited": ["alert"]}))
+    ctx2, sig2 = signed()
+    assert "A1" not in assist.chat(ctx2, sig2, "vì sao rủi ro?", client=c2)["answer"]

@@ -95,7 +95,9 @@ def complete_json(component: str, prompt_version: str, system: str, payload: dic
     try:
         r = (client or _client()).chat.completions.create(
             model=model, messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
-            response_format={"type": "json_object"}, max_completion_tokens=max_tokens, timeout=TIMEOUT_S)
+            response_format={"type": "json_object"}, max_completion_tokens=max_tokens, timeout=TIMEOUT_S,
+            # gpt-6-luna is a reasoning model: hidden reasoning tokens would eat max_tokens and leave empty output
+            reasoning_effort=os.environ.get("LLM_REASONING_EFFORT", "none"))
         out = json.loads(r.choices[0].message.content)
     except Exception as e:  # timeout, HTTP error, refusal, bad JSON
         raise LLMUnavailable(type(e).__name__) from e
