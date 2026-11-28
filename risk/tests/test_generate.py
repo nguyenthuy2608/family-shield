@@ -76,3 +76,11 @@ def test_split_no_user_overlap(berka_like, fanin):
     tr, va, te = split_by_user(df, seed=5)
     assert set(tr.user_id).isdisjoint(va.user_id) and set(tr.user_id).isdisjoint(te.user_id)
     assert len(tr) + len(va) + len(te) == len(df)
+
+
+def test_recipient_not_new_after_first_step(berka_like, fanin):
+    df = generate(berka_like, fanin, seed=6, demo_copies=1, scam_user_frac=0.6)
+    scam = df[df.scenario.isin(FRAUD)]
+    first = scam.step == 1
+    assert all(r["is_new_recipient"] for r in scam[first].request)
+    assert not any(r["is_new_recipient"] for r in scam[~first].request)

@@ -8,3 +8,4 @@ node_modules/
 risk/data/generated/
 *.pkl
 .DS_Store
+risk/reports/traces/

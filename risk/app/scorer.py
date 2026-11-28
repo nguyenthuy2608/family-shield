@@ -33,5 +33,6 @@ def score_request(req: ScoreRequest) -> ScoreResponse:
         engine=engine,
         model_version=version,
         contributions={c: round(per_code.get(c, 0.0), 3) for c in codes},
-        likely_scenario=likely_scenario(codes, f),
+        # all supported codes, not only the 3 shown (spec §7b: from reason codes and features)
+        likely_scenario=likely_scenario(codes + [c for c in per_code if c not in codes], f),
     )

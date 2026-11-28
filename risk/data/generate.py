@@ -160,7 +160,7 @@ def _scam_session(rng, code, params, anchor, user_id, age_group, fanin, sid, ove
             extra = amount - balance + amount * _uniform(rng, (0, .1))
             topup += extra
             balance += extra
-        req = _req(t, amount, balance, median, is_new_recipient=True, **recipient, **device,
+        req = _req(t, amount, balance, median, is_new_recipient=s == 0, **recipient, **device,  # known after step 1
                    topup_last_30m=int(topup), note_risky_keyword=note,
                    recent_to_recipient=[e for e in events if t - timedelta(hours=24) <= e["at"] <= t],
                    coaching=coaching if s + 1 >= coach_at else None)

@@ -1,0 +1,263 @@
+# Bộ ca thật từ báo chí (tập test ngoài, spec §9 / addendum 3b). KHÔNG dùng để chỉnh model.
+# Nguồn: docs/research/research_notes/.../vietnam_scams_signals.md (ghi chú research 27/11/2026).
+# Mã hoá bảo thủ: chỉ bật tín hiệu bài báo nêu; tín hiệu không nêu để mặc định (tắt). Người nhận
+# không rõ -> mặc định schema (tài khoản 365 ngày, 0 người gửi, chưa bị báo cáo).
+# `assumed` liệt kê trường do người mã hoá đoán (số dư, trung vị, giờ, cách chia lần chuyển).
+# verified: false = nguồn chỉ có snippet, chưa đọc toàn văn.
+# Mỗi bước: trường của ScoreRequest (trừ at/recent_to_recipient: harness dựng từ gap_minutes, inbound).
+# user_median mặc định 500.000 đ (trung vị lệnh chuyển sau quy đổi Berka) nếu không ghi.
+- id: C01
+  scenario: A1
+  summary: Đồng Tháp 11/2026, cụ bà 73 tuổi bị gọi báo dính đường dây ma tuý, chuyển 200 triệu, nhân viên ngân hàng chặn.
+  source: https://tuoitre.vn/nhan-vien-ngan-hang-phat-hien-bat-thuong-cuu-cu-ba-khoi-mat-200-trieu-dong-100261111100636405.htm
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour, on_call]
+  steps:
+    - {amount: 200000000, balance: 210000000, is_new_recipient: true, on_call: true}
+- id: C02
+  scenario: A1
+  summary: Hà Nội 8/2026, cụ bà 82 tuổi rút 307,5 triệu tiết kiệm trong lúc liên tục nhận cuộc gọi lạ.
+  source: https://vietnamnet.vn/ngan-chan-vu-lua-dao-tu-bieu-hien-la-cua-cu-ba-82-tuoi-tai-ngan-hang-2316494.html
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour]
+  steps:
+    - {amount: 307500000, balance: 310000000, topup_last_30m: 307500000, is_new_recipient: true, on_call: true}
+- id: C03
+  scenario: A1
+  summary: Hưng Yên 11/2026 (Agribank Quỳnh Phụ), cụ bà suýt chuyển gần 60 triệu cho kẻ giả danh.
+  source: https://www.vietnam.vn/kip-thoi-ngan-cu-ba-o-hung-yen-chuyen-gan-60-trieu-dong-cho-ke-lua-dao
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour]
+  steps:
+    - {amount: 60000000, balance: 65000000, is_new_recipient: true}
+- id: C04
+  scenario: A1
+  summary: Hải Phòng (Ninh Giang), khách lúng túng, bất an, chuyển 250 triệu không rõ mục đích.
+  source: https://suckhoedoisong.vn/bieu-hien-bat-thuong-cua-cu-ba-khi-den-ngan-hang-chuyen-tien-cho-ke-la-mat-169261127093020398.htm
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour]
+  steps:
+    - {amount: 250000000, balance: 260000000, is_new_recipient: true}
+- id: C05
+  scenario: A1
+  summary: Agribank (≤2024), cụ bà tất toán sổ tiết kiệm trước hạn để chuyển 1,8 tỷ cho nhóm giả danh.
+  source: https://vietnamnet.vn/nu-nhan-vien-ngan-hang-nhanh-tri-ngan-cu-ba-chuyen-1-8-ty-dong-cho-nhom-lua-dao-2270441.html
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour]
+  steps:
+    - {amount: 1800000000, balance: 1820000000, topup_last_30m: 1800000000, is_new_recipient: true}
+- id: C06
+  scenario: A1
+  summary: 2024, nhân viên ngân hàng cứu cụ bà khỏi cuộc lừa 2 tỷ của kẻ giả danh.
+  source: https://suckhoedoisong.vn/nu-nhan-vien-ngan-hang-cuu-cu-ba-tranh-khoi-cuoc-lua-dao-tien-ti-169240612153724922.htm
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour]
+  steps:
+    - {amount: 2000000000, balance: 2050000000, is_new_recipient: true}
+- id: C07
+  scenario: A2
+  summary: Cụ bà cài VNeID giả theo hướng dẫn của "công an phường", tài khoản bị trừ 3 lần gần 1,5 tỷ.
+  source: https://congan.com.vn/vu-an/phong-chong-toi-pham-tren-khong-gian-mang/cuoc-goi-cap-nhat-vneid-bay-lua-dao-nguoi-cao-tuoi_199323.html
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour, split, gap_minutes]
+  gap_minutes: 3
+  steps:
+    - {amount: 500000000, balance: 1500000000, is_new_recipient: true, remote_access_app: true, on_call: true}
+    - {amount: 500000000, balance: 1000000000, is_new_recipient: true, remote_access_app: true, on_call: true}
+    - {amount: 490000000, balance: 500000000, is_new_recipient: true, remote_access_app: true, on_call: true}
+- id: C08
+  scenario: A2
+  summary: 39 nghi phạm giả công an dụ ~400 người cài VNeID chứa mã độc, chiếm >160 tỷ (~400 triệu/người).
+  source: https://vnexpress.net/39-nguoi-gia-cong-an-lua-cai-vneid-chua-ma-doc-chiem-doat-160-ty-dong-4939663.html
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour, split, gap_minutes, on_call]
+  gap_minutes: 2
+  steps:
+    - {amount: 200000000, balance: 450000000, is_new_recipient: true, remote_access_app: true}
+    - {amount: 200000000, balance: 250000000, is_new_recipient: true, remote_access_app: true}
+- id: C09
+  scenario: A2
+  summary: Đồng Nai 11/2026, "cập nhật định danh cho con", lộ đăng nhập VNeID và OTP, mất 350 triệu.
+  source: https://vietbao.vn/mat-350-trieu-dong-vi-chieu-lua-cap-nhat-dinh-danh-dien-tu-cho-con-617231.html
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour, new_device]
+  steps:
+    - {amount: 350000000, balance: 360000000, is_new_recipient: true, new_device: true}
+- id: C10
+  scenario: A2
+  summary: Mất 26,5 tỷ sau khi cài ứng dụng lạ xin quyền trợ năng (VNBA 08/2024).
+  source: https://vnba.org.vn/vi/ngan-hang-ngan-chan-nguy-co-mat-tien-do-bi-lua-cai-app-gia-mao-15263.htm
+  verified: true
+  age_group: 45+
+  assumed: [balance, hour, split, gap_minutes]
+  gap_minutes: 2
+  steps:
+    - {amount: 2000000000, balance: 26500000000, is_new_recipient: true, remote_access_app: true}
+    - {amount: 2000000000, balance: 24500000000, is_new_recipient: true, remote_access_app: true}
+    - {amount: 2000000000, balance: 22500000000, is_new_recipient: true, remote_access_app: true}
+- id: C11
+  scenario: A3
+  summary: TP.HCM 2024, kẻ gian xưng giáo viên rồi "nhân viên cấp cứu Chợ Rẫy", đòi 20–40 triệu viện phí.
+  source: https://vtv.vn/xa-hoi/tai-dien-lua-dao-phu-huynh-chuyen-tien-gap-vi-con-dang-cap-cuu-20241119114720115.htm
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour, amount]
+  steps:
+    - {amount: 30000000, balance: 60000000, is_new_recipient: true, on_call: true}
+- id: C12
+  scenario: A3
+  summary: Lào Cai 30/07/2026, "cán bộ khoa cấp cứu" yêu cầu chuyển gấp 100 triệu cấp cứu cho con.
+  source: https://kenh14.vn/can-bo-khoa-cap-cuu-yeu-cau-chuyen-gap-100-trieu-de-cap-cuu-cho-con-gai-chi-ha-thi-vuon-sn-1982-lap-tuc-trinh-bao-cong-an-215260731123453226.chn
+  verified: false
+  age_group: 23-44
+  assumed: [balance, hour]
+  steps:
+    - {amount: 100000000, balance: 150000000, is_new_recipient: true, on_call: true}
+- id: C13
+  scenario: B4
+  summary: MoMo, tài khoản Facebook giả nhờ chuyển gấp 20 triệu viện phí.
+  source: https://vnexpress.net/momo-dung-ai-quet-29-000-giao-dich-bat-thuong-moi-ngay-5078052.html
+  verified: true
+  age_group: 23-44
+  assumed: [balance, hour]
+  steps:
+    - {amount: 20000000, balance: 30000000, is_new_recipient: true}
+- id: C14
+  scenario: B4
+  summary: MoMo, tình huống dàn dựng nhờ chuyển gấp 3 triệu.
+  source: https://vnexpress.net/momo-dung-ai-quet-29-000-giao-dich-bat-thuong-moi-ngay-5078052.html
+  verified: true
+  age_group: 18-22
+  assumed: [balance, hour]
+  steps:
+    - {amount: 3000000, balance: 5000000, is_new_recipient: true}
+- id: C15
+  scenario: B1
+  summary: Bình Phước 06/2024, làm "nhiệm vụ" nhận hoa hồng, 3 lần chuyển 135 triệu, tổng mất >1 tỷ.
+  source: https://thanhnien.vn/duoc-moi-lam-nhiem-vu-nhan-tien-mot-phu-nu-bi-lua-dao-hon-1-ti-dong-185240619152202899.htm
+  verified: false
+  age_group: 23-44
+  assumed: [balance, hour, split, gap_minutes]
+  gap_minutes: 30
+  steps:
+    - {amount: 500000, balance: 20000000, is_new_recipient: true, inbound_before: 550000}
+    - {amount: 15000000, balance: 20050000, is_new_recipient: true}
+    - {amount: 40000000, balance: 45000000, topup_last_30m: 40000000, is_new_recipient: true}
+    - {amount: 80000000, balance: 85000000, topup_last_30m: 80000000, is_new_recipient: true}
+- id: C16
+  scenario: B1
+  summary: BIDV cảnh báo, chuyển 500k nhận lại 550k, vòng 3 chuyển 5 triệu thì báo "lỗi nhiệm vụ" đòi nạp thêm.
+  source: https://bidv.com.vn/bidv/ca-nhan/thong-bao/thay-doi-mang-luoi/canh-bao-lua-dao-lam-nhiem-vu-online-nhan-hoa-hong
+  verified: false
+  age_group: 18-22
+  assumed: [balance, hour, amounts after round 3, gap_minutes]
+  gap_minutes: 20
+  steps:
+    - {amount: 500000, balance: 6000000, is_new_recipient: true, inbound_before: 550000}
+    - {amount: 2000000, balance: 6050000, is_new_recipient: true}
+    - {amount: 5000000, balance: 5500000, is_new_recipient: true}
+    - {amount: 15000000, balance: 2000000, is_new_recipient: true}
+- id: C17
+  scenario: B3
+  summary: TP.HCM 10/2026, sinh viên bị giả công an ép chuyển ~1,1 triệu rồi đòi thêm 300 triệu "chứng minh trong sạch".
+  source: https://cafef.vn/mot-sinh-vien-suyt-mat-300-trieu-dong-de-chung-minh-trong-sach-188261001133622693.chn
+  verified: false
+  age_group: 18-22
+  assumed: [balance, hour, gap_minutes]
+  gap_minutes: 60
+  steps:
+    - {amount: 1100000, balance: 3000000, is_new_recipient: true, on_call: true}
+    - {amount: 300000000, balance: 1900000, is_new_recipient: true, on_call: true}
+- id: C18
+  scenario: X1
+  summary: Bà Rịa 10/2026, nam sinh 2008 bị "bắt cóc online", liên tục giục cha mẹ chuyển 1,2 tỷ.
+  source: https://bocongan.gov.vn/bai-viet/ngan-chan-vu-bat-coc-online-giai-cuu-sinh-vien-bi-lua-1-2-ty-dong-1791961413
+  verified: true
+  age_group: 45+
+  assumed: [balance, hour, user_median]
+  user_median: 2000000
+  steps:
+    - {amount: 1200000000, balance: 1300000000, is_new_recipient: true}
+- id: C19
+  scenario: X1
+  summary: Trà Vinh 09/2026, nữ sinh bị dụ xin gia đình 200 triệu, sau đó gia đình bị đòi 100 triệu "tiền chuộc".
+  source: https://suckhoedoisong.vn/nu-sinh-vien-cong-nghe-bi-bat-coc-online-doa-dua-sang-campuchia-169260915203321632.htm
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour, gap_minutes]
+  gap_minutes: 240
+  steps:
+    - {amount: 200000000, balance: 350000000, is_new_recipient: true}
+    - {amount: 100000000, balance: 150000000, is_new_recipient: true}
+- id: C20
+  scenario: X1
+  summary: Câu chuyện "suất du học San Jose State" giả, đòi gia đình 800 triệu.
+  source: https://cand.vn/them-mot-vu-bat-coc-online-tong-tien-sinh-vien-va-gia-dinh-post823965.html
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour]
+  steps:
+    - {amount: 800000000, balance: 900000000, is_new_recipient: true}
+- id: C21
+  scenario: X1
+  summary: Hà Nội, nam sinh 18 tuổi bị chiếm Zalo, dựng cảnh bắt cóc đòi gia đình 100 triệu.
+  source: https://vietbao.vn/canh-bao-lien-tuc-nguoi-tre-van-sap-bay-bat-coc-online-614894.html
+  verified: false
+  age_group: 45+
+  assumed: [balance, hour]
+  steps:
+    - {amount: 100000000, balance: 200000000, is_new_recipient: true}
+- id: C22
+  scenario: A1
+  summary: Dĩ An 10/2026, người chưa thành niên (sinh 2008) bị giả công an, phá két, bán vàng, chuyển nhiều lần >1,98 tỷ.
+  source: https://baotintuc.vn/thu-doan-gia-danh-cong-an-cao-buoc-rua-tien-van-khien-nhieu-nguoi-mat-tai-san-lon-post1403613.html
+  verified: true
+  age_group: 18-22
+  assumed: [balance, hour, split, gap_minutes]
+  gap_minutes: 90
+  steps:
+    - {amount: 500000000, balance: 510000000, topup_last_30m: 500000000, is_new_recipient: true}
+    - {amount: 500000000, balance: 510000000, topup_last_30m: 500000000, is_new_recipient: true}
+    - {amount: 500000000, balance: 510000000, topup_last_30m: 500000000, is_new_recipient: true}
+    - {amount: 480000000, balance: 490000000, topup_last_30m: 480000000, is_new_recipient: true}
+- id: C23
+  scenario: B2
+  summary: Thư học bổng/trao đổi giả mạo Học viện Hàng không, yêu cầu đặt cọc vào tài khoản cá nhân.
+  source: https://vtv.vn/cong-an-canh-bao-hang-loat-chieu-lua-nham-vao-tan-sinh-vien-mua-nhap-hoc-10026080111470764.htm
+  verified: false
+  age_group: 18-22
+  assumed: [amount, balance, hour]
+  steps:
+    - {amount: 2000000, balance: 4000000, is_new_recipient: true}
+- id: C24
+  scenario: B2
+  summary: Việc làm thêm giả (nhập liệu, CTV) đòi "phí hồ sơ" rồi tiền "thử việc", mùa tuyển sinh 2026.
+  source: https://congan.lamdong.gov.vn/canh-bao-cac-thu-doan-lua-dao-chiem-doat-tai-san-trong-mua-tuyen-sinh-nam-2026-N8709.aspx
+  verified: false
+  age_group: 18-22
+  assumed: [amount, balance, hour, gap_minutes]
+  gap_minutes: 120
+  steps:
+    - {amount: 300000, balance: 3000000, is_new_recipient: true}
+    - {amount: 1000000, balance: 2700000, is_new_recipient: true}
+- id: C25
+  scenario: A4
+  summary: Sàn đầu tư ảo qua Telegram/Zalo, trả "lãi" nhỏ trước rồi giục nạp lớn dần (Tiền Phong).
+  source: https://svvn.tienphong.vn/50-nan-nhan-cua-lua-dao-tai-chinh-la-sinh-vien-duoi-22-tuoi-post1842753.tpo
+  verified: true
+  age_group: 18-22
+  assumed: [amounts, balance, hour, gap_minutes]
+  gap_minutes: 180
+  steps:
+    - {amount: 2000000, balance: 8000000, is_new_recipient: true, inbound_before: 300000}
+    - {amount: 5000000, balance: 6300000, is_new_recipient: true}
+    - {amount: 10000000, balance: 3000000, topup_last_30m: 8000000, is_new_recipient: true}
