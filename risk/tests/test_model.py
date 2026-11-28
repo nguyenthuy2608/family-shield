@@ -77,3 +77,23 @@ def test_scorer_uses_model_when_loaded(model_dir, monkeypatch):
     monkeypatch.setattr(scorer, "_model", RiskModel.load(model_dir))
     r = scorer.score_request(ScoreRequest(at="2026-12-01T10:00:00", amount=300_000, balance=5_000_000))
     assert r.engine == "model" and r.model_version == "test"
+
+
+def test_normal_new_recipient_weights_hit_target_share():
+    import numpy as np
+    from train.train import TARGET_NEW_RECIPIENT_SHARE, sample_weights
+    df = generate(make_berka_like(n_accounts=100), FANIN, seed=3, demo_copies=0, scam_user_frac=0.1)
+    w = sample_weights(df)
+    normal = (df.scenario == "normal").values
+    new = np.array([r["is_new_recipient"] for r in df.request])
+    share = w[normal & new].sum() / w[normal].sum()
+    assert abs(share - TARGET_NEW_RECIPIENT_SHARE) < 1e-6
+    assert (w[~normal] == 1).all()
+
+
+def test_weighted_quantile():
+    import numpy as np
+    from train.train import weighted_quantile
+    x = np.array([0.0, 1.0, 2.0, 3.0])
+    assert weighted_quantile(x, np.ones(4), 0.5) in (1.0, 2.0)
+    assert weighted_quantile(x, np.array([1, 1, 1, 100.0]), 0.5) == 3.0

@@ -84,3 +84,17 @@ def test_recipient_not_new_after_first_step(berka_like, fanin):
     first = scam.step == 1
     assert all(r["is_new_recipient"] for r in scam[first].request)
     assert not any(r["is_new_recipient"] for r in scam[~first].request)
+
+
+def test_normal_rows_have_some_two_way_flows(berka_like, fanin):
+    df = generate(berka_like, fanin, seed=8, demo_copies=0)
+    normal = df[df.scenario == "normal"]
+    inbound = [any(t["direction"] == "in" for t in r["recent_to_recipient"]) for r in normal.request]
+    assert 0.01 < sum(inbound) / len(normal) < 0.08
+
+
+def test_normal_rows_have_some_split_payments(berka_like, fanin):
+    df = generate(berka_like, fanin, seed=9, demo_copies=0)
+    normal = df[df.scenario == "normal"]
+    split = [sum(t["direction"] == "out" for t in r["recent_to_recipient"]) >= 1 for r in normal.request]
+    assert 0.02 < sum(split) / len(normal) < 0.12

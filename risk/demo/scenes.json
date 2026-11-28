@@ -1,0 +1,158 @@
+{
+ "scene1": {
+  "name": "Cảnh 1 (Con → Mẹ): giả danh công an, tài khoản trung gian",
+  "steps": [
+   {
+    "label": "Mẹ chuyển 48,5 triệu khi đang nghe điện thoại",
+    "request": {
+     "at": "2026-12-01T21:30:00+07:00",
+     "amount": 48500000,
+     "balance": 50000000,
+     "user_median_amount": 800000,
+     "is_new_recipient": true,
+     "recipient_account_age_days": 3,
+     "recipient_unique_senders_24h": 8,
+     "on_call": true,
+     "pasted_account": true
+    },
+    "expect": {
+     "levels": [
+      "CRITICAL"
+     ],
+     "codes_include": [
+      "MULE_PATTERN"
+     ],
+     "likely_scenario": "A1"
+    }
+   }
+  ]
+ },
+ "scene2": {
+  "name": "Cảnh 2 (Mẹ → Con): làm nhiệm vụ, chuyển tăng dần",
+  "steps": [
+   {
+    "label": "Con SV chuyển 500k sau khi nhận 50k hoa hồng",
+    "request": {
+     "at": "2026-12-01T21:30:00+07:00",
+     "amount": 500000,
+     "balance": 6000000,
+     "user_median_amount": 300000,
+     "is_new_recipient": true,
+     "recent_to_recipient": [
+      {
+       "amount": 50000,
+       "at": "2026-12-01T21:20:00+07:00",
+       "direction": "in"
+      }
+     ]
+    },
+    "expect": {
+     "levels": [
+      "LOW",
+      "MEDIUM"
+     ]
+    }
+   },
+   {
+    "label": "Chuyển 1,5 triệu",
+    "request": {
+     "at": "2026-12-01T21:40:00+07:00",
+     "amount": 1500000,
+     "balance": 5500000,
+     "user_median_amount": 300000,
+     "is_new_recipient": false,
+     "recent_to_recipient": [
+      {
+       "amount": 50000,
+       "at": "2026-12-01T21:20:00+07:00",
+       "direction": "in"
+      },
+      {
+       "amount": 500000,
+       "at": "2026-12-01T21:30:00+07:00",
+       "direction": "out"
+      }
+     ]
+    },
+    "expect": {
+     "levels": [
+      "MEDIUM"
+     ]
+    }
+   },
+   {
+    "label": "Chuyển 4 triệu",
+    "request": {
+     "at": "2026-12-01T21:50:00+07:00",
+     "amount": 4000000,
+     "balance": 4000000,
+     "user_median_amount": 300000,
+     "is_new_recipient": false,
+     "recent_to_recipient": [
+      {
+       "amount": 50000,
+       "at": "2026-12-01T21:20:00+07:00",
+       "direction": "in"
+      },
+      {
+       "amount": 500000,
+       "at": "2026-12-01T21:30:00+07:00",
+       "direction": "out"
+      },
+      {
+       "amount": 1500000,
+       "at": "2026-12-01T21:40:00+07:00",
+       "direction": "out"
+      }
+     ]
+    },
+    "expect": {
+     "levels": [
+      "HIGH"
+     ],
+     "likely_scenario": "B1"
+    }
+   },
+   {
+    "label": "Hỏi lại: trả lời 'Có người hướng dẫn'",
+    "request": {
+     "at": "2026-12-01T21:50:00+07:00",
+     "amount": 4000000,
+     "balance": 4000000,
+     "user_median_amount": 300000,
+     "is_new_recipient": false,
+     "recent_to_recipient": [
+      {
+       "amount": 50000,
+       "at": "2026-12-01T21:20:00+07:00",
+       "direction": "in"
+      },
+      {
+       "amount": 500000,
+       "at": "2026-12-01T21:30:00+07:00",
+       "direction": "out"
+      },
+      {
+       "amount": 1500000,
+       "at": "2026-12-01T21:40:00+07:00",
+       "direction": "out"
+      }
+     ],
+     "coaching": {
+      "coached": 1,
+      "secrecy_requested": 0,
+      "urgency_pressure": 0
+     }
+    },
+    "expect": {
+     "levels": [
+      "CRITICAL"
+     ],
+     "codes_include": [
+      "COACHING_SIGNS"
+     ]
+    }
+   }
+  ]
+ }
+}

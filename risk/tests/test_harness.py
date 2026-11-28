@@ -29,7 +29,7 @@ def run(data):
 def test_scorecard_fields(run):
     sc, scored, _ = run
     for k in ["pr_auc", "recall_at_1pct", "recall_by_scenario", "loso_recall", "loso_recall_mean",
-              "fpr_high_real_berka", "case_bank_recall_high", "b1_step_caught_median", "latency_p95_ms", "gates"]:
+              "fpr_high_real_berka", "fpr_high_wallet_weighted", "case_bank_recall_high", "b1_step_caught_median", "latency_p95_ms", "gates"]:
         assert k in sc
     assert set(sc["gates"]) == {"a1_recall", "fpr", "latency"}
     assert set(sc["loso_recall"]) == set(SCAM)

@@ -28,7 +28,7 @@ from app.schemas import ScoreRequest
 from data.generate import split_by_user
 from eval import diagnose
 from eval.diagnose import SCAM, missing_signals
-from train.train import SEED, featurize, train
+from train.train import SEED, TARGET_NEW_RECIPIENT_SHARE, featurize, train
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "reports"
@@ -81,6 +81,15 @@ def session_recall(scored: pd.DataFrame) -> dict[str, float]:
     return {k: round(float(v), 4) for k, v in caught.groupby("scenario").mean().items()}
 
 
+def _wallet_fpr(scored: pd.DataFrame, hi: pd.Series, normal: pd.Series) -> float:
+    """FPR on real Berka rows re-weighted to a P2P wallet's new-recipient share (train.TARGET_NEW_RECIPIENT_SHARE)."""
+    new = scored.is_new_recipient[normal] > 0
+    if not new.any() or new.all():
+        return float(hi[normal].mean())
+    t = TARGET_NEW_RECIPIENT_SHARE
+    return float(t * hi[normal][new].mean() + (1 - t) * hi[normal][~new].mean())
+
+
 def metrics(scored: pd.DataFrame) -> dict:
     y = scored.scenario.isin(SCAM).values
     hi = scored.level.isin(HIGH)
@@ -106,6 +115,7 @@ def metrics(scored: pd.DataFrame) -> dict:
         "recall_by_scenario": session_recall(scored),
         "recall_a1_no_call": round(float(session_recall(a1_nocall).get("A1", 0.0)), 4) if len(a1_nocall) else None,
         "fpr_high_real_berka": round(float(hi[normal].mean()), 5),
+        "fpr_high_wallet_weighted": round(_wallet_fpr(scored, hi, normal), 5),
         "fpr_high_hard_negatives": {k: round(float(v), 4) for k, v in hi[neg].groupby(scored.scenario[neg]).mean().items()},
         "fpr_high_by_age": {k: round(float(v), 5) for k, v in hi[normal].groupby(scored.age_group[normal]).mean().items()},
         "b1_step_caught_median": float(np.median(first)) if first else None,

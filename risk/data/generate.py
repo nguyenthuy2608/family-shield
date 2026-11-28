@@ -26,6 +26,11 @@ HOUR_P = HOUR_W / HOUR_W.sum()
 NORMAL_NOISE = {"on_call": .01, "pasted_account": .03, "new_device": .01, "remote_access_app": .001,
                 "family_alert_24h": .005, "note_risky_keyword": .005, "coached": .002,
                 "secrecy_requested": .001, "urgency_pressure": .005, "topup": .02}
+# money received from the same counterparty in the previous 24h (friends paying back, splitting bills);
+# Berka has no two-way counterparties at all, so this is an assumption (DATA_CARD)
+TWO_WAY = {"known": .05, "new": .01}
+# paying the same person in parts within a day; Berka has no same-day repeats (assumption, DATA_CARD)
+SPLIT_PAYMENT = .05
 # scam-session defaults when scenarios.yaml does not set p_*
 SCAM_DEFAULT = {"p_on_call": .1, "p_remote": .02, "p_pasted": .5, "p_new_device": .15, "p_family_alert": .02,
                 "p_topup": 0.0, "p_coached": .25, "p_secrecy": .25, "p_urgency": .3, "p_note": .2}
@@ -78,6 +83,10 @@ def _normal_rows(df: pd.DataFrame, fanin, rng) -> list[dict]:
     minutes = rng.integers(0, 60, size=n)
     noise = {k: rng.random(n) < p for k, p in NORMAL_NOISE.items()}
     topup_mult = rng.uniform(1.0, 1.5, size=n)
+    two_way_u, two_way_mult = rng.random(n), rng.uniform(0.2, 2.0, size=n)
+    two_way_min = rng.integers(5, 24 * 60, size=n)
+    split_u, split_k = rng.random(n), rng.integers(1, 3, size=n)
+    split_mult, split_min = rng.uniform(0.3, 1.5, size=(n, 2)), np.sort(rng.integers(5, 24 * 60, size=(n, 2)), axis=1)
     ats = df.date + pd.to_timedelta(hours, unit="h") + pd.to_timedelta(minutes, unit="m")
     df = df.assign(at=ats.values)
     rec_profile: dict = {}
@@ -90,6 +99,12 @@ def _normal_rows(df: pd.DataFrame, fanin, rng) -> list[dict]:
         prof = dict(rec_profile[key])
         prof["recipient_unique_senders_24h"] = _sample_dist(rng, fanin["clean"])
         past = [t for t in history.get(key, []) if r.at - timedelta(hours=24) <= t["at"] < r.at]
+        if split_u[i] < SPLIT_PAYMENT:
+            past += [{"amount": int(r.amount * split_mult[i, j]), "at": (r.at - timedelta(minutes=int(split_min[i, j]))).to_pydatetime(),
+                      "direction": "out"} for j in range(split_k[i])]
+        if two_way_u[i] < TWO_WAY["new" if r.is_new_recipient else "known"]:
+            past.append({"amount": int(r.amount * two_way_mult[i]), "at": (r.at - timedelta(minutes=int(two_way_min[i]))).to_pydatetime(),
+                         "direction": "in"})
         req = _req(r.at, r.amount, r.balance_before, r.user_median, is_new_recipient=bool(r.is_new_recipient),
                    recent_to_recipient=past, **prof,
                    on_call=bool(noise["on_call"][i]), pasted_account=bool(noise["pasted_account"][i]),

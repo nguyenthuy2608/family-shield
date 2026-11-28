@@ -22,14 +22,35 @@ PARAMS = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in
               verbose=-1, seed=0, deterministic=True, num_threads=4)
 SEED = 42
 TRAIN_SCAM_USER_FRAC = 0.25  # see ledger ruling: recall/FPR gates do not depend on prevalence
+# Berka pays fixed payees (0.9% of transfers go to a new recipient); a P2P wallet is assumed at 20%.
+# Real normal rows to new recipients are re-weighted to that share (importance weighting, DATA_CARD).
+TARGET_NEW_RECIPIENT_SHARE = 0.20
+
+
+def sample_weights(df: pd.DataFrame) -> np.ndarray:
+    normal = (df.scenario == "normal").values
+    new = np.array([bool(r["is_new_recipient"]) for r in df.request])
+    w = np.ones(len(df))
+    n_new, n_old = (normal & new).sum(), (normal & ~new).sum()
+    if n_new and n_old:
+        t = TARGET_NEW_RECIPIENT_SHARE
+        w[normal & new] = t * n_old / ((1 - t) * n_new)
+    return w
+
+
+def weighted_quantile(x: np.ndarray, w: np.ndarray, q: float) -> float:
+    order = np.argsort(x)
+    cw = np.cumsum(w[order])
+    return float(x[order][np.searchsorted(cw, q * cw[-1])])
 
 
 def featurize(df: pd.DataFrame) -> np.ndarray:
     return np.array([[v for v in build_features(ScoreRequest(**r)).values()] for r in df.request], dtype=float)
 
 
-def thresholds(raw_normal: np.ndarray, raw_all: np.ndarray) -> list[float]:
-    t = [float(np.quantile(raw_normal, 1 - ALERT_RATES[k])) for k in ("MEDIUM", "HIGH", "CRITICAL")]
+def thresholds(raw_normal: np.ndarray, raw_all: np.ndarray, w_normal: np.ndarray | None = None) -> list[float]:
+    w = np.ones(len(raw_normal)) if w_normal is None else w_normal
+    t = [weighted_quantile(raw_normal, w, 1 - ALERT_RATES[k]) for k in ("MEDIUM", "HIGH", "CRITICAL")]
     for i in (1, 2):  # strictly increasing even with ties
         t[i] = max(t[i], t[i - 1] + 1e-6)
     lo = min(float(raw_all.min()), t[0] - 1.0)
@@ -44,14 +65,16 @@ def train(train_df: pd.DataFrame, val_df: pd.DataFrame, out_dir: str | Path, ver
     X_tr = featurize(train_df) if X_train is None else X_train
     X_va = featurize(val_df) if X_val is None else X_val
     p = {**PARAMS, **(params or {}), "monotone_constraints": [MONOTONE[n] for n in FEATURE_NAMES]}
-    dtr = lgb.Dataset(X_tr, train_df.label.values, feature_name=FEATURE_NAMES, free_raw_data=False)
-    dva = lgb.Dataset(X_va, val_df.label.values, reference=dtr)
+    w_tr, w_va = sample_weights(train_df), sample_weights(val_df)
+    dtr = lgb.Dataset(X_tr, train_df.label.values, weight=w_tr, feature_name=FEATURE_NAMES, free_raw_data=False)
+    dva = lgb.Dataset(X_va, val_df.label.values, weight=w_va, reference=dtr)
     booster = lgb.train(p, dtr, num_boost_round=2000, valid_sets=[dva],
                         callbacks=[lgb.early_stopping(100, verbose=False)])
 
     raw_va = booster.predict(X_va, raw_score=True)
-    iso = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(raw_va, val_df.label.values)
-    knots = thresholds(raw_va[(val_df.scenario == "normal").values], raw_va)
+    iso = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(raw_va, val_df.label.values, sample_weight=w_va)
+    normal = (val_df.scenario == "normal").values
+    knots = thresholds(raw_va[normal], raw_va, w_va[normal])
 
     booster.save_model(str(out / "model.txt"))
     (out / "features.json").write_text(json.dumps({"version": version, "features": FEATURE_NAMES,
