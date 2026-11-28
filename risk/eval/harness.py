@@ -27,7 +27,8 @@ from app.scenarios import likely_scenario
 from app.schemas import ScoreRequest
 from data.generate import split_by_user
 from eval import diagnose
-from eval.diagnose import SCAM, missing_signals
+from app.scenarios import by_code
+from eval.diagnose import SCAM, missing_signals, present
 from train.train import SEED, TARGET_NEW_RECIPIENT_SHARE, featurize, train
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -35,8 +36,21 @@ REPORTS = ROOT / "reports"
 HOLDOUT_USERS = Path(__file__).resolve().parent / "holdout_users.json"
 CASE_BANK = ROOT / "data" / "case_bank.yaml"
 HIGH = {"HIGH", "CRITICAL"}
-EXPERIMENT_FIELDS = ["run_id", "time", "split", "hypothesis", "change", "primary_before", "primary_after",
-                     "gates", "trace_dir", "result"]
+EXPERIMENT_FIELDS = ["run_id", "time", "split", "benchmark_version", "kind", "hypothesis", "change", "primary_before",
+                     "primary_after", "gates", "saturated", "trace_dir", "result"]
+# v1: Task 3b harness; v2: addendum-hardening (probabilistic signals, family LOSO, adaptive cases, new primary)
+BENCHMARK_VERSION = "v2"
+# signal families removed together in the family-LOSO (addendum-hardening §2); value = neutral (absent) value
+FAMILIES = {
+    "device": {"on_call": 0, "remote_access_app": 0, "pasted_account": 0, "new_device": 0},
+    "chain": {"chain_len": 1, "growth_ratio": 1, "monotonic_frac": 1, "cum_out_to_balance": None, "inbound_bait": 0,
+              "rapid_debits": 1, "topup_then_out": 0},
+    "recipient": {"recipient_account_age_days": 365, "recipient_unique_senders_24h": 0, "recipient_report_count": 0,
+                  "recipient_flagged": 0},
+    "family": {"family_alert_24h": 0},
+}
+SATURATED = 0.99
+HARD_NEG_GATE = 0.20
 
 
 # ---------- scoring ----------
@@ -75,6 +89,23 @@ def score_rows(model: RiskModel, X: np.ndarray, meta: pd.DataFrame) -> pd.DataFr
 
 
 # ---------- metrics ----------
+def neutralize(X: np.ndarray, family: str) -> np.ndarray:
+    """Remove a signal family: set its features to their 'absent' value (cum_out falls back to this transfer only)."""
+    Xn = X.copy()
+    for name, value in FAMILIES[family].items():
+        j = FEATURE_NAMES.index(name)
+        Xn[:, j] = X[:, FEATURE_NAMES.index("amount_to_balance")] if value is None else value
+    return Xn
+
+
+def _session_signals(scored: pd.DataFrame) -> pd.Series:
+    s = scored[scored.scenario.isin(SCAM)]
+    out = {}
+    for sid, g in s.groupby("session_id"):
+        signals = by_code(g.scenario.iloc[0]).signals
+        out[sid] = sum(bool(g[sig].map(lambda v, sig=sig: present(sig, v)).any()) for sig in signals)
+    return pd.Series(out)
+
 def session_recall(scored: pd.DataFrame) -> dict[str, float]:
     s = scored[scored.scenario.isin(SCAM)]
     caught = s.assign(hi=s.level.isin(HIGH)).groupby(["scenario", "session_id"]).hi.any()
@@ -108,6 +139,12 @@ def metrics(scored: pd.DataFrame) -> dict:
             first.append(idx + 1)
         loss.append(float(g.amount.values[:idx].sum() / g.amount.sum()))
     caught_scam = scored[y & hi.values]
+    # scenario accuracy: likely_scenario of each scam session's highest-scoring step
+    top = scored[y].sort_values("score").groupby("session_id").tail(1)
+    n_sig = _session_signals(scored)
+    caught = scored[y].assign(hi=hi[y]).groupby("session_id").hi.any()
+    bucket = n_sig.reindex(caught.index).clip(upper=3).map({0: "0", 1: "1", 2: "2", 3: ">=3"})
+    by_n = {k: round(float(v), 4) for k, v in caught.groupby(bucket).mean().items()}
     brier = float(np.mean((scored.p - y) ** 2)) if scored.p.notna().all() else None
     return {
         "pr_auc": round(float(average_precision_score(y, cont)), 4),
@@ -122,6 +159,9 @@ def metrics(scored: pd.DataFrame) -> dict:
         "b1_loss_before_caught_frac": round(float(np.mean(loss)), 4) if loss else None,
         "brier": round(brier, 5) if brier is not None else None,
         "likely_scenario_acc": round(float((caught_scam.likely == caught_scam.scenario).mean()), 4) if len(caught_scam) else None,
+        "fpr_hard_negatives_mean": round(float(hi[neg].groupby(scored.scenario[neg]).mean().mean()), 4) if neg.any() else 0.0,
+        "scenario_acc": round(float((top.likely == top.scenario).mean()), 4) if len(top) else 0.0,
+        "recall_by_n_signals": by_n,
         "n_rows": int(len(scored)), "n_scam_sessions": int(scored[y].session_id.nunique()),
     }
 
@@ -141,6 +181,15 @@ def case_requests(case: dict) -> list[dict]:
                          recent_to_recipient=list(history)))
         history.append({"amount": s["amount"], "at": t, "direction": "out"})
     return reqs
+
+
+def adaptive_variants(case: dict) -> tuple[dict, dict]:
+    """Adaptive fraudster: (a) hangs up before the transfer, (b) uses an old, quiet recipient account."""
+    hung = {**case, "id": case["id"] + "-hungup", "steps": [{**s, "on_call": False} for s in case["steps"]]}
+    old = {**case, "id": case["id"] + "-oldacct",
+           "steps": [{**s, "recipient_account_age_days": 2000, "recipient_unique_senders_24h": 1,
+                      "recipient_report_count": 0, "recipient_flagged": False} for s in case["steps"]]}
+    return hung, old
 
 
 def load_case_bank(path: Path = CASE_BANK) -> list[dict]:
@@ -198,8 +247,23 @@ def _inner_split(df: pd.DataFrame, seed: int, val_frac: float = 0.15):
 
 
 def primary(sc: dict) -> float:
-    return round(0.35 * sc["loso_recall_mean"] + 0.25 * float(np.clip(1 - sc["fpr_high_real_berka"] / 0.01, 0, 1))
-                 + 0.25 * sc["case_bank_recall_high"] + 0.15 * sc["pr_auc"], 4)
+    """addendum-hardening §2 (benchmark v2)."""
+    return round(0.25 * sc["loso_signal_family_recall"] + 0.20 * sc["case_bank_adaptive_recall"]
+                 + 0.20 * float(np.clip(1 - sc["fpr_high_real_berka"] / 0.01, 0, 1))
+                 + 0.20 * (1 - sc["fpr_hard_negatives_mean"]) + 0.10 * sc["scenario_acc"] + 0.05 * sc["pr_auc"], 4)
+
+
+def saturation(sc: dict) -> tuple[bool, list[str]]:
+    vals = {k: sc[k] for k in ("pr_auc", "recall_at_1pct", "loso_signal_family_recall", "case_bank_adaptive_recall")}
+    vals.update({f"recall_by_scenario.{k}": v for k, v in sc["recall_by_scenario"].items()})
+    names = [k for k, v in vals.items() if v is not None and v >= SATURATED]
+    return bool(names), names
+
+
+def gates(sc: dict) -> dict[str, bool]:
+    return {"a1_recall": sc["recall_by_scenario"].get("A1", 0) >= 0.90,
+            "fpr": sc["fpr_high_real_berka"] <= 0.01, "latency": sc["latency_p95_ms"] < 100,
+            "hard_negatives": all(v <= HARD_NEG_GATE for v in sc["fpr_high_hard_negatives"].values())}
 
 
 def evaluate(df: pd.DataFrame, X: np.ndarray, split: str, cases: list[dict], folds: int = 3, loso: bool = True,
@@ -212,12 +276,12 @@ def evaluate(df: pd.DataFrame, X: np.ndarray, split: str, cases: list[dict], fol
     pool_idx = np.flatnonzero(pool)
     main = fit(df.iloc[pool_idx[tr_m]], df.iloc[pool_idx[va_m]], X[pool_idx[tr_m]], X[pool_idx[va_m]], params)
 
+    users = np.array(sorted(df[pool].user_id.unique()))
+    np.random.default_rng(seed).shuffle(users)
     if split == "holdout":
         scored = score_rows(main, X[is_hold], df[is_hold])
         eval_mask = is_hold
     else:
-        users = np.array(sorted(df[pool].user_id.unique()))
-        np.random.default_rng(seed).shuffle(users)
         parts = []
         for k in range(folds):
             fold_users = set(users[k::folds])
@@ -242,14 +306,38 @@ def evaluate(df: pd.DataFrame, X: np.ndarray, split: str, cases: list[dict], fol
                 loso_recall[code] = session_recall(score_rows(m, X[target], df[target])).get(code, 0.0)
     sc["loso_recall"] = loso_recall
     sc["loso_recall_mean"] = round(float(np.mean(list(loso_recall.values()))), 4) if loso_recall else 0.0
+
+    # family LOSO: train and score without one signal family (holdout: pool -> holdout; dev: fold 0)
+    if split == "holdout":
+        fam_train, fam_eval = pool, is_hold
+    else:
+        fam_eval = pool & df.user_id.isin(set(users[0::folds])).values
+        fam_train = pool & ~fam_eval
+    fam_recall = {}
+    idx = np.flatnonzero(fam_train)
+    ftr, fva = _inner_split(df.iloc[idx], seed)
+    target = fam_eval & df.scenario.isin(SCAM).values
+    for fam in FAMILIES:
+        Xn = neutralize(X, fam)
+        m = fit(df.iloc[idx[ftr]], df.iloc[idx[fva]], Xn[idx[ftr]], Xn[idx[fva]], params)
+        s_ = score_rows(m, Xn[target], df[target])
+        fam_recall[fam] = round(float(s_.assign(hi=s_.level.isin(HIGH)).groupby("session_id").hi.any().mean()), 4)
+    sc["loso_signal_family"] = fam_recall
+    sc["loso_signal_family_recall"] = round(float(np.mean(list(fam_recall.values()))), 4)
+
     cb_recall, missed, _ = case_bank_eval(main, cases)
     sc["case_bank_recall_high"] = round(cb_recall, 4)
     sc["case_bank_n"] = len(cases)
+    variants = [v for c in cases for v in adaptive_variants(c)]
+    ad_recall, ad_missed, _ = case_bank_eval(main, variants)
+    sc["case_bank_adaptive_recall"] = round(ad_recall, 4)
+    missed = missed + ad_missed
     p50, p95 = latency(main, cases)
     sc["latency_p50_ms"], sc["latency_p95_ms"] = round(p50, 2), round(p95, 2)
-    sc["gates"] = {"a1_recall": sc["recall_by_scenario"].get("A1", 0) >= 0.90,
-                   "fpr": sc["fpr_high_real_berka"] <= 0.01, "latency": sc["latency_p95_ms"] < 100}
+    sc["gates"] = gates(sc)
+    sc["saturated"], sc["saturated_metrics"] = saturation(sc)
     sc["primary"] = primary(sc)
+    sc["benchmark_version"] = BENCHMARK_VERSION
     sc["split"] = split
     return sc, scored, missed
 
@@ -270,11 +358,12 @@ def _last_kept_primary(split: str) -> str:
     if not path.exists():
         return ""
     rows = [r for r in csv.DictReader(path.open(encoding="utf-8"))
-            if r["split"] == split and r["result"].split(":")[0] in {"baseline", "keep"}]
+            if r["split"] == split and r.get("benchmark_version") == BENCHMARK_VERSION
+            and r["result"].split(":")[0] in {"baseline", "keep"}]
     return rows[-1]["primary_after"] if rows else ""
 
 
-def run(split: str, hypothesis: str, change: str, tag: str = "", params=None) -> dict:
+def run(split: str, hypothesis: str, change: str, tag: str = "", params=None, kind: str = "model") -> dict:
     from train.train import build_dataset
 
     df = build_dataset()
@@ -295,8 +384,10 @@ def run(split: str, hypothesis: str, change: str, tag: str = "", params=None) ->
         if new:
             w.writeheader()
         w.writerow(dict(run_id=run_id, time=datetime.now().isoformat(timespec="seconds"), split=split,
+                        benchmark_version=BENCHMARK_VERSION, kind=kind,
                         hypothesis=hypothesis, change=change, primary_before=_last_kept_primary(split),
                         primary_after=sc["primary"], gates=json.dumps(sc["gates"]),
+                        saturated=json.dumps(sc["saturated_metrics"]),
                         trace_dir=str(trace.relative_to(ROOT)), result=""))
     return sc
 
@@ -308,7 +399,10 @@ if __name__ == "__main__":
     ap.add_argument("--change", default="")
     ap.add_argument("--tag", default="")
     ap.add_argument("--params", default="", help="JSON overrides for LightGBM params")
+    ap.add_argument("--kind", choices=["baseline", "harden", "model"], default="model",
+                    help="harden = make the benchmark harder; model = improve the model (never compare across versions)")
     a = ap.parse_args()
-    sc = run(a.split, a.hypothesis, a.change, a.tag, params=json.loads(a.params) if a.params else None)
-    print(json.dumps({k: sc[k] for k in ("run_id", "primary", "gates", "loso_recall_mean", "fpr_high_real_berka",
-                                         "case_bank_recall_high", "pr_auc", "latency_p95_ms")}, indent=1))
+    sc = run(a.split, a.hypothesis, a.change, a.tag, params=json.loads(a.params) if a.params else None, kind=a.kind)
+    print(json.dumps({k: sc[k] for k in ("run_id", "primary", "gates", "saturated_metrics", "loso_signal_family",
+                                         "case_bank_adaptive_recall", "fpr_high_real_berka", "fpr_hard_negatives_mean",
+                                         "scenario_acc", "pr_auc", "latency_p95_ms")}, indent=1))

@@ -81,9 +81,32 @@ def test_split_no_user_overlap(berka_like, fanin):
 def test_recipient_not_new_after_first_step(berka_like, fanin):
     df = generate(berka_like, fanin, seed=6, demo_copies=1, scam_user_frac=0.6)
     scam = df[df.scenario.isin(FRAUD)]
-    first = scam.step == 1
-    assert all(r["is_new_recipient"] for r in scam[first].request)
-    assert not any(r["is_new_recipient"] for r in scam[~first].request)
+    assert not any(r["is_new_recipient"] for r in scam[scam.step > 1].request)
+
+
+def test_signals_are_not_all_on(berka_like, fanin):
+    """addendum-hardening: >= 25% of scam sessions carry <= 2 of their scenario's expected signals."""
+    from eval.diagnose import session_signal_count
+    df = generate(berka_like, fanin, seed=10, demo_copies=0, scam_user_frac=0.9)
+    counts = session_signal_count(df)
+    assert (counts <= 2).mean() >= 0.25
+    assert (counts >= 3).any()
+
+
+def test_known_recipients_for_b4_and_a4(berka_like, fanin):
+    df = generate(berka_like, fanin, seed=12, demo_copies=0, scam_user_frac=0.9)
+    first = df[df.step == 1]
+    b4 = [r["is_new_recipient"] for r in first[first.scenario == "B4"].request]
+    assert len(b4) >= 4 and sum(not x for x in b4) / len(b4) >= 0.3
+    assert not any(r["is_new_recipient"] for r in df[df.scenario == "A4"].request)
+
+
+def test_hard_negatives_carry_some_risk_signals(berka_like, fanin):
+    df = generate(berka_like, fanin, seed=13, demo_copies=0, hard_neg_frac=0.2)
+    neg = df[df.scenario.str.startswith("N")]
+    risky = [r.get("on_call") or r.get("pasted_account") or r.get("new_device") or r["topup_last_30m"] > 0
+             or r["at"].hour >= 22 for r in neg.request]
+    assert 0.25 <= sum(risky) / len(neg) <= 0.6
 
 
 def test_normal_rows_have_some_two_way_flows(berka_like, fanin):
@@ -98,3 +121,12 @@ def test_normal_rows_have_some_split_payments(berka_like, fanin):
     normal = df[df.scenario == "normal"]
     split = [sum(t["direction"] == "out" for t in r["recent_to_recipient"]) >= 1 for r in normal.request]
     assert 0.02 < sum(split) / len(normal) < 0.12
+
+
+def test_wallet_like_normal_noise(berka_like, fanin):
+    """Pasting the account number is common for new recipients; topping up before paying is common in a wallet."""
+    df = generate(berka_like, fanin, seed=14, demo_copies=0)
+    normal = df[df.scenario == "normal"]
+    new = [r for r in normal.request if r["is_new_recipient"]]
+    assert sum(r["pasted_account"] for r in new) / len(new) > 0.15
+    assert 0.08 < sum(r["topup_last_30m"] > 0 for r in normal.request) / len(normal) < 0.25

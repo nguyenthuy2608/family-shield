@@ -29,18 +29,49 @@ def run(data):
 def test_scorecard_fields(run):
     sc, scored, _ = run
     for k in ["pr_auc", "recall_at_1pct", "recall_by_scenario", "loso_recall", "loso_recall_mean",
-              "fpr_high_real_berka", "fpr_high_wallet_weighted", "case_bank_recall_high", "b1_step_caught_median", "latency_p95_ms", "gates"]:
-        assert k in sc
-    assert set(sc["gates"]) == {"a1_recall", "fpr", "latency"}
+              "loso_signal_family", "loso_signal_family_recall", "recall_by_n_signals",
+              "fpr_high_real_berka", "fpr_high_wallet_weighted", "fpr_hard_negatives_mean", "scenario_acc",
+              "case_bank_recall_high", "case_bank_adaptive_recall", "b1_step_caught_median", "latency_p95_ms",
+              "gates", "saturated", "saturated_metrics", "benchmark_version"]:
+        assert k in sc, k
+    assert set(sc["gates"]) == {"a1_recall", "fpr", "latency", "hard_negatives"}
     assert set(sc["loso_recall"]) == set(SCAM)
+    assert set(sc["loso_signal_family"]) == {"device", "chain", "recipient", "family"}
     assert sc["primary"] == primary(sc)
-    assert len(scored) == scored.session_id.size
 
 
 def test_primary_formula():
-    sc = {"loso_recall_mean": 0.8, "fpr_high_real_berka": 0.005, "case_bank_recall_high": 0.6, "pr_auc": 0.9}
-    assert primary(sc) == round(0.35 * 0.8 + 0.25 * 0.5 + 0.25 * 0.6 + 0.15 * 0.9, 4)
-    assert primary({**sc, "fpr_high_real_berka": 0.03}) == round(0.35 * 0.8 + 0.25 * 0.6 + 0.15 * 0.9, 4)
+    sc = {"loso_signal_family_recall": 0.8, "case_bank_adaptive_recall": 0.6, "fpr_high_real_berka": 0.005,
+          "fpr_hard_negatives_mean": 0.3, "scenario_acc": 0.5, "pr_auc": 0.9}
+    expect = 0.25 * 0.8 + 0.20 * 0.6 + 0.20 * 0.5 + 0.20 * 0.7 + 0.10 * 0.5 + 0.05 * 0.9
+    assert primary(sc) == round(expect, 4)
+    assert primary({**sc, "fpr_high_real_berka": 0.03}) == round(expect - 0.20 * 0.5, 4)
+
+
+def test_saturation_flag():
+    from eval.harness import saturation
+    flag, names = saturation({"pr_auc": 0.995, "recall_at_1pct": 0.7, "recall_by_scenario": {"A1": 1.0, "B2": 0.5},
+                              "loso_signal_family_recall": 0.6, "case_bank_adaptive_recall": 0.8})
+    assert flag and set(names) == {"pr_auc", "recall_by_scenario.A1"}
+    assert saturation({"pr_auc": 0.9, "recall_at_1pct": 0.7, "recall_by_scenario": {"A1": 0.9},
+                       "loso_signal_family_recall": 0.6, "case_bank_adaptive_recall": 0.8}) == (False, [])
+
+
+def test_hard_negative_gate():
+    from eval.harness import gates
+    base = {"recall_by_scenario": {"A1": 0.95}, "fpr_high_real_berka": 0.005, "latency_p95_ms": 5,
+            "fpr_high_hard_negatives": {"N1": 0.1, "N2": 0.2}}
+    assert gates(base)["hard_negatives"]
+    assert not gates({**base, "fpr_high_hard_negatives": {"N1": 0.1, "N2": 0.21}})["hard_negatives"]
+
+
+def test_adaptive_case_variants():
+    from eval.harness import adaptive_variants
+    case = load_case_bank()[1]  # C02: on call, topup
+    hung, old = adaptive_variants(case)
+    assert all(not s.get("on_call") for s in hung["steps"])
+    assert all(s["recipient_account_age_days"] >= 1000 and s["recipient_unique_senders_24h"] <= 1 for s in old["steps"])
+    assert case["steps"][0]["on_call"]  # original untouched
 
 
 def test_trace_files(run, tmp_path):

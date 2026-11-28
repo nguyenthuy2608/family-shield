@@ -49,6 +49,19 @@ def missing_signals(row: pd.Series) -> list[str]:
     return [s for s in by_code(row.scenario).signals if not present(s, row[s])]
 
 
+def session_signal_count(df: pd.DataFrame) -> pd.Series:
+    """Per scam session: how many of its scenario's expected signals are present in any step."""
+    from app.features import build_features
+    from app.schemas import ScoreRequest
+    scam = df[df.scenario.isin(SCAM)]
+    counts = {}
+    for sid, g in scam.groupby("session_id"):
+        feats = [build_features(ScoreRequest(**r)) for r in g.request]
+        signals = by_code(g.scenario.iloc[0]).signals
+        counts[sid] = sum(any(present(sig, f[sig]) for f in feats) for sig in signals)
+    return pd.Series(counts, name="n_signals")
+
+
 def _rate_table(df: pd.DataFrame, by: pd.Series, err: pd.Series, prefix: str) -> list[dict]:
     g = pd.DataFrame({"k": by.astype(str), "e": err.astype(float)}).groupby("k").e.agg(["mean", "sum", "count"])
     return [{"slice": f"{prefix}{k}", "rate": round(r["mean"], 4), "errors": int(r["sum"]), "n": int(r["count"])}
