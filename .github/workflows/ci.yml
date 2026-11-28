@@ -13,3 +13,15 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install -r ${{ matrix.service }}/requirements.txt
       - run: cd ${{ matrix.service }} && pytest -q
+  risk-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t family-shield-risk risk
+      - run: docker run -d --name risk -p 8001:8001 family-shield-risk
+      - name: Smoke test scene 1 -> CRITICAL
+        run: |
+          for i in $(seq 1 30); do curl -sf localhost:8001/health && break; sleep 1; done
+          python3 -c "import json;print(json.dumps(json.load(open('risk/demo/scenes.json'))['scene1']['steps'][0]['request']))" > scene1.json
+          curl -s localhost:8001/score -H 'content-type: application/json' -d @scene1.json | tee out.json
+          python3 -c "import json,sys; b=json.load(open('out.json')); sys.exit(0 if b['level']=='CRITICAL' and b['engine']=='model' else 1)"
