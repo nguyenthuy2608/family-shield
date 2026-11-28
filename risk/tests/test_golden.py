@@ -84,3 +84,11 @@ def test_every_scam_scenario_textbook_session_at_least_high(code):
         last = scorer.score_request(ScoreRequest(**rows[-1]["request"]))
         caught += ORDER.index(last.level) >= 2
     assert caught / 20 >= GOLDEN_BAR.get(code, 0.9), (code, caught)
+
+
+def test_every_alert_at_medium_or_above_states_a_reason():
+    for scene in ("scene1", "scene2"):
+        for step in SCENES[scene]["steps"]:
+            r = scorer.score_request(ScoreRequest(**step["request"]))
+            if r.level != "LOW":
+                assert r.reason_codes, (step["label"], r.score, r.level)

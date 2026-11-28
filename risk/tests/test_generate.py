@@ -185,3 +185,16 @@ def test_recipients_have_receivers_and_passthrough(berka_like, fanin):
     df = generate(berka_like, fanin, seed=18, demo_copies=0, scam_user_frac=0.6)
     for r in df.request.head(300):
         assert r.get("recipient_unique_receivers_24h", 0) >= 0 and 0 <= r.get("recipient_passthrough_ratio", 0) <= 1
+
+
+def test_scam_rows_record_injected_signals(berka_like, fanin):
+    df = generate(berka_like, fanin, seed=19, demo_copies=0, scam_user_frac=0.6)
+    scam = df[df.scenario.isin(FRAUD)]
+    assert scam.true_signals.map(len).gt(0).mean() > 0.9
+    for _, r in scam.iterrows():
+        req = r.request
+        if req.get("on_call"):
+            assert "on_call" in r.true_signals
+        if req["topup_last_30m"] > 0:
+            assert "topup" in r.true_signals
+    assert df[df.scenario == "normal"].true_signals.map(len).eq(0).all()

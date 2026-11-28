@@ -82,6 +82,8 @@ def score_rows(model: RiskModel, X: np.ndarray, meta: pd.DataFrame) -> pd.DataFr
                       likely_scenario(codes + [k for k, cond in TRIGGERS.items() if k not in codes and cond(f)], f).code)
     out = meta[["user_id", "session_id", "step", "scenario", "label", "age_group"]].reset_index(drop=True).copy()
     out["variant"] = meta["variant"].values if "variant" in meta else "base"
+    if "true_signals" in meta:
+        out["true_signals"] = meta["true_signals"].values
     out["amount"] = [r["amount"] for r in meta.request]
     out = pd.concat([out, pd.DataFrame(X, columns=FEATURE_NAMES),
                      pd.DataFrame(contrib[:, :-1], columns=[f"shap_{n}" for n in FEATURE_NAMES])], axis=1)
@@ -108,12 +110,25 @@ INJECTED = ["on_call", "remote_access_app", "pasted_account", "new_device", "fam
             "recipient_account_age_days", "recipient_unique_senders_24h", "recipient_report_count"]
 
 
+SIGNAL_CODES = {  # generator's recorded injections -> reason codes they justify
+    "amount": ["HIGH_AMOUNT_RATIO", "UNUSUAL_AMOUNT"], "topup": ["TOPUP_THEN_OUT"], "chain": ["ESCALATING_CHAIN"],
+    "hour": ["LATE_NIGHT"], "is_new_recipient": ["NEW_RECIPIENT"], "pasted_account": ["NEW_RECIPIENT"],
+    "recipient": ["NEW_RECIPIENT_ACCOUNT", "MULE_PATTERN", "REPORTED_RECIPIENT", "FLAGGED_RECIPIENT"],
+}
+
+
 def true_codes(row: pd.Series) -> set[str]:
-    """Codes backed by what the generator injected into this scam row: the scenario's expected signals that are
-    present, plus device / coaching / recipient signals. Coincidences (hour, Berka amounts) are not truth."""
+    """Codes backed by what the generator injected into this scam row (recorded in true_signals); coincidences
+    (Berka-like amounts after overlap, the user's usual hour) are not truth. Only codes whose condition holds."""
     f = {n: row[n] for n in FEATURE_NAMES}
-    feats = [s for s in by_code(row.scenario).signals if present(s, f[s])] + INJECTED
-    codes = {FEATURE_TO_CODE[n] for n in feats if n in FEATURE_TO_CODE}
+    recorded = row.get("true_signals") if "true_signals" in row else None
+    if recorded is None or (not isinstance(recorded, (list, tuple, np.ndarray))):
+        feats = [s for s in by_code(row.scenario).signals if present(s, f[s])] + INJECTED
+        codes = {FEATURE_TO_CODE[n] for n in feats if n in FEATURE_TO_CODE}
+    else:
+        codes = set()
+        for sig in recorded:
+            codes.update(SIGNAL_CODES.get(sig, [FEATURE_TO_CODE[sig]] if sig in FEATURE_TO_CODE else []))
     return {c for c in codes if TRIGGERS[c](f)}
 
 

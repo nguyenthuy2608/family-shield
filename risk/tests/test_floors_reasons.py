@@ -94,3 +94,9 @@ def test_scenario_call_and_unusual_is_a3():
 def test_scenario_none():
     s = likely_scenario(["LATE_NIGHT"], feats(hour=23))
     assert (s.code, s.match) == (None, "none")
+
+
+def test_inbound_bait_is_stated_as_chain():
+    from app.reasons import TRIGGERS
+    assert TRIGGERS["ESCALATING_CHAIN"](feats(inbound_bait=1.0))
+    assert not TRIGGERS["ESCALATING_CHAIN"](feats())

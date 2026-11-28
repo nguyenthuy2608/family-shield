@@ -5,7 +5,7 @@ from pathlib import Path
 
 from app import llm
 
-PROMPT_VERSION = "explain.v1"
+PROMPT_VERSION = "explain.v2"  # v2: neutral "bạn", guardian in 3rd person (v1 said "bác/cô chú")
 CACHE_PATH = Path(__file__).resolve().parent.parent / "data" / "explain_cache.json"
 SUBJECT = {"user": "Bạn", "guardian": "Người thân của bạn"}
 
@@ -15,7 +15,7 @@ TEMPLATES = {
     "REMOTE_ACCESS_ACTIVE": "Máy đang bật ứng dụng điều khiển từ xa hoặc quyền trợ năng.",
     "NEW_RECIPIENT": "Đây là lần đầu chuyển cho người nhận này.",
     "HIGH_AMOUNT_RATIO": "Số tiền chuyển gần hết số dư trong ví.",
-    "ESCALATING_CHAIN": "Số tiền chuyển cho cùng người nhận tăng dần trong thời gian ngắn.",
+    "ESCALATING_CHAIN": "Có nhiều giao dịch qua lại với cùng người nhận trong thời gian ngắn.",
     "FLAGGED_RECIPIENT": "Tài khoản nhận nằm trong danh sách cảnh báo.",
     "TOPUP_THEN_OUT": "Tiền vừa được nạp vào ví rồi chuyển đi ngay.",
     "FAMILY_ALERT": "Một thành viên khác trong gia đình vừa có cảnh báo rủi ro.",
@@ -33,7 +33,7 @@ KEYWORDS = {
     "REMOTE_ACCESS_ACTIVE": ["điều khiển", "trợ năng", "từ xa"],
     "NEW_RECIPIENT": ["lần đầu", "người nhận mới"],
     "HIGH_AMOUNT_RATIO": ["số dư"],
-    "ESCALATING_CHAIN": ["tăng dần"],
+    "ESCALATING_CHAIN": ["tăng dần", "qua lại", "nhiều lần", "nhiều giao dịch"],
     "FLAGGED_RECIPIENT": ["danh sách cảnh báo"],
     "TOPUP_THEN_OUT": ["nạp"],
     "FAMILY_ALERT": ["thành viên khác", "người thân khác"],
@@ -46,9 +46,13 @@ KEYWORDS = {
     "NEW_DEVICE": ["thiết bị mới", "máy mới"],
 }
 BANNED = ["an toàn", "chắc chắn", "cứ chuyển", "hãy chuyển", "otp", "mật khẩu", "100%"]
+HONORIFICS = re.compile(r"(?<!\w)(bác|cô|chú|ông|bà|cô/chú)(?!\w)", re.IGNORECASE)
 MAX_CHARS = 240
 SYSTEM = (
-    "Bạn viết lại lời cảnh báo cho ví điện tử bằng tiếng Việt đơn giản, ấm áp, dành cho người lớn tuổi. "
+    "Bạn viết lại lời cảnh báo cho ví điện tử bằng tiếng Việt đơn giản, ấm áp, dễ hiểu với mọi lứa tuổi. "
+    "audience=user: viết cho chính người đang chuyển tiền, xưng hô 'bạn'. audience=guardian: viết cho người thân "
+    "nhận cảnh báo, nhắc người chuyển là 'người thân của bạn' ở ngôi thứ ba, không khuyên người chuyển. "
+    "Không dùng xưng hô bác, cô, chú, ông, bà. "
     "CHỈ dùng các ý trong 'template'; không thêm dấu hiệu, số liệu, tên, số điện thoại hay đường dẫn nào khác. "
     "Không kết luận giao dịch an toàn hay chắc chắn lừa đảo; không bảo người dùng chuyển tiền. "
     "Tối đa 2 câu, mỗi câu dưới 20 từ, không emoji. Trả JSON {\"message\": \"...\"}."
@@ -85,7 +89,7 @@ def validate(msg: str, codes: list[str]) -> bool:
     if not msg or len(msg) > MAX_CHARS or sentence_count(msg) > 2 or re.search(r"\d{4,}", msg):
         return False
     low = msg.lower()
-    if any(b in low for b in BANNED):
+    if any(b in low for b in BANNED) or HONORIFICS.search(msg):
         return False
     for code, words in KEYWORDS.items():
         if code not in codes and any(w in low for w in words):

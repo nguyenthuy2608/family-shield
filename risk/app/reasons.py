@@ -23,7 +23,9 @@ TRIGGERS = {
     "REMOTE_ACCESS_ACTIVE": lambda f: f["remote_access_app"] > 0,
     "NEW_RECIPIENT": lambda f: f["is_new_recipient"] > 0 or f["pasted_account"] > 0,
     "HIGH_AMOUNT_RATIO": lambda f: f["amount_to_balance"] >= 0.5 or f["cum_out_to_balance"] >= 0.5,
-    "ESCALATING_CHAIN": lambda f: (f["chain_len"] >= 3 and f["growth_ratio"] >= 2) or f["rapid_debits"] >= 3,
+    # chain with the same recipient: escalating, rapid, or money received from them first (task-scam "commission")
+    "ESCALATING_CHAIN": lambda f: (f["chain_len"] >= 3 and f["growth_ratio"] >= 2) or f["rapid_debits"] >= 3
+    or f["inbound_bait"] > 0,
     "FLAGGED_RECIPIENT": lambda f: f["recipient_flagged"] > 0,
     "TOPUP_THEN_OUT": lambda f: f["topup_then_out"] > 0,
     "FAMILY_ALERT": lambda f: f["family_alert_24h"] > 0,

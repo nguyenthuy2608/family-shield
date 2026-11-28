@@ -79,3 +79,18 @@ def test_explain_endpoint():
     r = client.post("/explain", json={"reason_codes": ["MULE_PATTERN"], "audience": "guardian"})
     assert r.status_code == 200 and r.json()["llm_mode"] == "template"
     assert client.post("/explain", json={"reason_codes": ["NOT_A_CODE"]}).status_code == 422
+
+
+def test_committed_cache_entries_all_pass_validator():
+    cache = explain._load_cache()
+    assert len(cache) >= 1000  # 575 code sets x 2 audiences, minus entries the LLM failed to phrase validly
+    for key, msg in cache.items():
+        audience, codes = key.split("|")
+        assert audience in ("user", "guardian")
+        assert explain.validate(msg, codes.split(",")), (key, msg)
+
+
+def test_validator_rejects_age_honorifics():
+    assert not explain.validate("Bác đang nghe điện thoại khi chuyển tiền.", ["ON_CALL_DURING_TRANSFER"])
+    assert not explain.validate("Đây là lần đầu cô/chú chuyển cho người nhận này.", ["NEW_RECIPIENT"])
+    assert explain.validate("Bạn đang nghe điện thoại khi chuyển tiền.", ["ON_CALL_DURING_TRANSFER"])

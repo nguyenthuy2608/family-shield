@@ -10,3 +10,5 @@ risk/data/generated/
 .DS_Store
 risk/reports/traces/
 risk/.cache/
+risk/reports/*.log
+risk/reports/agent_feedback.jsonl

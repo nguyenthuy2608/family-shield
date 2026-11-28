@@ -206,3 +206,27 @@ def test_calibration_compare_and_age_check(run):
     assert c["chosen"] in {"isotonic", "platt"} and c["isotonic"]["brier"] >= 0
     a = age_fpr_check(scored)
     assert set(a["by_age"]) <= {"18-22", "23-44", "45+"}
+
+
+def test_adaptive_table_on_fixture(data):
+    from eval.adaptive import VARIANTS, _split, adaptive_table
+    df, X = data
+    tr, va = _inner_split(df, 0)
+    m = fit(df[tr], df[va], X[tr], X[va])
+    t = adaptive_table(m, df[df.scenario.isin(SCAM)].head(60))
+    assert set(VARIANTS) <= set(t) and all(0 <= v <= 1 for v in t.values())
+    r = df[df.scenario == "A1"].request.iloc[0]
+    parts = _split(r)
+    assert len(parts) == 3 and sum(p["amount"] for p in parts) <= r["amount"]
+    assert [len(p["recent_to_recipient"]) - len(r["recent_to_recipient"]) for p in parts] == [0, 1, 2]
+
+
+def test_true_codes_use_recorded_signals():
+    import pandas as pd
+    from eval.harness import true_codes
+    base = {n: 0.0 for n in FEATURE_NAMES}
+    base.update(recipient_account_age_days=3.0, chain_len=1.0, growth_ratio=1.0, monotonic_frac=1.0, rapid_debits=1.0,
+                hour=23.0, amount_vs_user_p90=1.0, amount_vs_user_max=3.0, velocity_7d_vs_30d=1.0, amount_to_balance=0.9,
+                is_new_recipient=1.0)
+    row = pd.Series({**base, "scenario": "A3", "true_signals": ["amount", "recipient", "is_new_recipient"]})
+    assert true_codes(row) == {"UNUSUAL_AMOUNT", "HIGH_AMOUNT_RATIO", "NEW_RECIPIENT_ACCOUNT", "NEW_RECIPIENT"}

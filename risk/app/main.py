@@ -1,3 +1,6 @@
+import json
+import time
+from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -6,6 +9,7 @@ from pydantic import BaseModel, field_validator
 from app import assist as assist_mod
 from app import coach as coach_mod
 from app.agents.context import ContextError
+from app.pii import pii_scrub
 from app import explain as explain_mod
 from app.reasons import TRIGGERS
 
@@ -93,3 +97,22 @@ def assist_chat(req: AssistChatRequest) -> dict:
         return assist_mod.chat(req.ctx, req.sig, req.question, req.history)
     except ContextError as e:
         raise HTTPException(status_code=401, detail=str(e))
+
+
+FEEDBACK_PATH = Path(__file__).resolve().parent.parent / "reports" / "agent_feedback.jsonl"
+
+
+class AgentFeedback(BaseModel):
+    trace_id: str
+    rating: Literal["up", "down"]
+    reason: str | None = None
+
+
+@app.post("/agents/feedback")
+def agents_feedback(req: AgentFeedback) -> dict:
+    """addendum-all §15: thumbs up/down per answer, stored without PII for prompt tuning."""
+    FEEDBACK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    rec = {"trace_id": req.trace_id[:32], "rating": req.rating, "reason": pii_scrub(req.reason or ""), "at": int(time.time())}
+    with FEEDBACK_PATH.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return {"ok": True}

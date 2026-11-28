@@ -175,7 +175,7 @@ def _normal_rows(df: pd.DataFrame, fanin, rng) -> list[dict]:
         hours_seen.setdefault(r.account_id, []).append(pd.Timestamp(r.at).hour)
         history.setdefault(key, []).append({"amount": req["amount"], "at": req["at"], "direction": "out"})
         rows.append(dict(user_id=str(r.account_id), session_id=f"n{i}", step=1, scenario="normal", label=0,
-                         at=pd.Timestamp(r.at), age_group=r.age_group, variant="base", request=req))
+                         at=pd.Timestamp(r.at), age_group=r.age_group, variant="base", request=req, true_signals=[]))
     return rows
 
 
@@ -199,12 +199,32 @@ def _signal_plan(rng, p) -> dict[str, bool]:
     return {sig: bool(rng.random() < pr) for sig, pr in p.get("p_signals", {}).items()}
 
 
+def _injected(on: dict, req: dict, new_recipient: bool, amount_off: bool, scenario_hour: bool, step: int) -> list[str]:
+    """What the generator deliberately put into this scam transfer (ground truth for reason-code quality)."""
+    sig = [k for k, v in on.items() if v]
+    sig += [k for k in ("on_call", "remote_access_app", "pasted_account", "new_device", "family_alert_24h",
+                        "note_risky_keyword") if req.get(k)]
+    sig += [k for k, v in req["coaching"].items() if v]
+    if new_recipient:
+        sig += ["recipient"] + (["is_new_recipient"] if step == 0 else [])
+    if not amount_off:
+        sig.append("amount")
+    if req["topup_last_30m"] > 0:
+        sig.append("topup")
+    if req["recent_to_recipient"]:
+        sig.append("chain")
+    if scenario_hour:
+        sig.append("hour")
+    return sorted(set(sig))
+
+
 def _scam_session(rng, code, params, anchor, user_id, age_group, fanin, sid, overrides=None,
                   usual_hours=None) -> list[dict]:
     p = {**SCAM_DEFAULT, **params, **(overrides or {})}
     on = _signal_plan(rng, p)
     use = lambda sig, default=True: on.get(sig, default)  # noqa: E731  (signal not expected -> scenario default)
-    if "hours" in p and rng.random() >= p.get("p_hour_overlap", P_HOUR_OVERLAP):
+    scenario_hour = "hours" in p and rng.random() >= p.get("p_hour_overlap", P_HOUR_OVERLAP)
+    if scenario_hour:
         hour = int(rng.integers(p["hours"][0], p["hours"][1] + 1))
     else:
         hour = int(rng.choice(24, p=HOUR_P))
@@ -281,7 +301,8 @@ def _scam_session(rng, code, params, anchor, user_id, age_group, fanin, sid, ove
         events.append({"amount": req["amount"], "at": t, "direction": "out"})
         balance = max(balance - amount, 0.0)
         yield dict(user_id=user_id, session_id=sid, step=s + 1, scenario=code, label=1, at=pd.Timestamp(t),
-                   age_group=age_group, variant="base", request=req)
+                   age_group=age_group, variant="base", request=req,
+                   true_signals=_injected(on, req, new_recipient, amount_off, scenario_hour, s))
         if code == "B1" and s == 0 and use("inbound_bait"):  # commission paid back x1.1 after the first task
             back = amount * 1.1
             events.append({"amount": int(back), "at": t + timedelta(minutes=2), "direction": "in"})
@@ -337,7 +358,7 @@ def _hard_negative(rng, code, params, anchor, user_id, age_group, fanin, sid, us
     req = _req(t, amount, balance, anchor.user_median, is_new_recipient=new_recipient,
                topup_last_30m=int(topup), recent_to_recipient=recent, **rec, **kw, **stats)
     return dict(user_id=user_id, session_id=sid, step=1, scenario=code, label=0, at=pd.Timestamp(t),
-                age_group=age_group, variant=variant, request=req)
+                age_group=age_group, variant=variant, request=req, true_signals=[])
 
 
 def _demo_sessions(rng, copies: int, fanin, scen) -> list[dict]:

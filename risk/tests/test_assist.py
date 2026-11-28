@@ -153,3 +153,15 @@ def test_update_not_repeated_and_scenario_code_blocked(monkeypatch):
     c2 = FakeClient(content=json.dumps({"answer": "Mẹ của bạn đang nghe điện thoại, giống cảnh báo A1.", "cited": ["alert"]}))
     ctx2, sig2 = signed()
     assert "A1" not in assist.chat(ctx2, sig2, "vì sao rủi ro?", client=c2)["answer"]
+
+
+def test_agent_feedback_endpoint_scrubs_and_appends(tmp_path, monkeypatch):
+    import app.main as main
+    monkeypatch.setattr(main, "FEEDBACK_PATH", tmp_path / "fb.jsonl")
+    client = TestClient(app)
+    r = client.post("/agents/feedback", json={"trace_id": "abc123", "rating": "down",
+                                               "reason": "sai, gọi 0912345678 hỏi lại"})
+    assert r.status_code == 200
+    rec = json.loads((tmp_path / "fb.jsonl").read_text().strip())
+    assert rec["rating"] == "down" and "0912345678" not in rec["reason"]
+    assert client.post("/agents/feedback", json={"trace_id": "x", "rating": "maybe"}).status_code == 422
