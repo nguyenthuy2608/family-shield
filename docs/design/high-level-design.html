@@ -382,7 +382,7 @@ footer { border-top: 1px solid var(--line); padding-top: 24px; font-size: 0.8125
           <div class="mod"><b>features.py</b><span>Một nguồn code cho cả train và lúc chấm</span></div>
           <div class="mod"><b>LightGBM + sàn luật</b><span>Điểm, mức, <span class="mono">model_version</span></span></div>
           <div class="mod"><b>SHAP → reason codes</b><span>Tối đa 3 mã mỗi giao dịch</span></div>
-          <div class="mod"><b>LLM</b><span>Giải thích và hỏi lại, chỉ dựa trên mã</span></div>
+          <div class="mod"><b>LLM</b><span>Giải thích, hỏi lại, trợ lý người thân; chỉ dựa trên mã</span></div>
         </div>
       </div>
       <div class="flowline">
@@ -421,6 +421,24 @@ footer { border-top: 1px solid var(--line); padding-top: 24px; font-size: 0.8125
           <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Câu hỏi soạn theo reason codes, trả lời bằng nút hoặc gõ</div>
           <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Chuyển thành <span class="mono">coached</span>, <span class="mono">secrecy_requested</span>, <span class="mono">urgency_pressure</span></div>
           <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Chỉ tăng, không giảm: trả lời "Không" giữ nguyên điểm</div>
+        </div>
+      </div>
+      <div class="panel" style="display:grid;gap:14px;border-color:var(--accent)">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+          <h3>Trợ lý cho người thân (agent)</h3>
+          <span class="src">Chỉ đọc · tối đa 3 lần gọi tool mỗi câu trả lời</span>
+        </div>
+        <p class="muted" style="font-size:.9rem">Khi người thân mở cảnh báo, trợ lý giải thích vì sao giao dịch rủi ro và giống kiểu lừa nào, rồi gợi ý cách gọi kiểm tra trước khi chọn Lừa đảo / An toàn / Chưa rõ.</p>
+        <div class="two">
+          <div style="display:grid;gap:8px">
+            <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Vì sao rủi ro: 2–3 câu từ reason codes + kịch bản giống nhất</div>
+            <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Thẻ kịch bản: dấu hiệu, khuyến cáo chính thức, nguồn</div>
+            <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Gợi ý 3 câu hỏi khi gọi, và ô chat hỏi thêm</div>
+          </div>
+          <div style="display:grid;gap:8px">
+            <div class="codes"><code>get_alert</code><code>get_scenario_guide</code><code>get_call_script</code></div>
+            <p class="muted" style="font-size:.85rem">Kiểu lừa giống nhất (<span class="mono">likely_scenario</span>) do bảng luật tính, không do LLM đoán. Mọi câu phải dựa trên kết quả tool; chỉ thấy dữ liệu trong phạm vi đã đồng ý; không đổi giao dịch. LLM lỗi → template, ẩn chat.</p>
+          </div>
         </div>
       </div>
 
@@ -513,6 +531,7 @@ footer { border-top: 1px solid var(--line); padding-top: 24px; font-size: 0.8125
             <tr><td class="mono">api → risk</td><td><span class="mono">user_ref</span>, <span class="mono">recipient_ref</span> (HMAC có salt), số tiền, số dư, thời gian, cờ tín hiệu</td><td>Tên, SĐT, số tài khoản, nội dung chuyển khoản</td></tr>
             <tr><td class="mono">risk → LLM</td><td>Reason codes, số tiền làm tròn, nhóm tuổi, câu trả lời đã qua <span class="mono">pii_scrub()</span></td><td>Mọi định danh, kể cả <span class="mono">*_ref</span></td></tr>
             <tr><td class="mono">api → người thân</td><td>Theo đồng ý: số tiền, tên người nhận đã che, 4 số cuối</td><td>Số tài khoản đầy đủ, nội dung chuyển khoản</td></tr>
+            <tr><td class="mono">trợ lý → LLM</td><td>Kết quả tool đã lọc theo đồng ý, câu hỏi đã qua <span class="mono">pii_scrub()</span></td><td>Tên, SĐT, số tài khoản của cả hai bên</td></tr>
             <tr><td class="mono">log, metrics</td><td><span class="mono">*_ref</span>, mã, mức</td><td>PII thô</td></tr>
           </tbody>
         </table>
@@ -576,7 +595,8 @@ footer { border-top: 1px solid var(--line); padding-top: 24px; font-size: 0.8125
           <ol class="steps">
             <li><span class="who">Mẹ</span><span>Đang nghe "công an", chuyển 50 triệu cho người lạ</span></li>
             <li><span class="who">AI</span><span>CRITICAL ngay, giữ giao dịch, giải thích lý do</span></li>
-            <li><span class="who">Con</span><span>Nhận thông báo tự động, bấm "Lừa đảo"</span></li>
+            <li><span class="who">Trợ lý</span><span>Giải thích cho Con: "giống chiêu giả danh công an", gợi ý 3 câu hỏi</span></li>
+            <li><span class="who">Con</span><span>Gọi kiểm tra, bấm "Lừa đảo"</span></li>
             <li><span class="who">Mẹ</span><span>Thấy phản hồi, huỷ giao dịch</span></li>
           </ol>
         </div>
