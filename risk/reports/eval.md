@@ -105,18 +105,25 @@ Brier isotonic 0.004391 · Platt 0.004303 → chọn **platt**. FPR theo tuổi 
 | Mặc định theo nhóm tuổi | 0.005 | 89.3% | 0.0% |
 | Cá nhân hoá | 0.009 | 94.5% | 0.0% |
 
-## LLM / agent
+## Agent (holdout, LLM thật)
 
-| Run | Agent | Split | Live | Model | Prompt | Chỉ số | Chi phí (USD) |
-|---|---|---|---|---|---|---|---|
-| 20261129-032858-aftercare-dev | aftercare | dev | False | – | aftercare.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
-| 20261129-032859-perception-all | perception | all | False | – | rules | {} | 0.0 |
-| 20261129-033016-coach-dev | coach | dev | False | – | coach.v2 | {'parse_exact': 1.0} | 0.0 |
-| 20261129-033016-guardian-dev | guardian | dev | False | – | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
-| 20261129-033017-aftercare-dev | aftercare | dev | False | – | aftercare.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
-| 20261129-033017-perception-all | perception | all | False | – | rules | {} | 0.0 |
-| 20261129-033029-guardian-dev | guardian | dev | True | gpt-6-luna | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
-| 20261129-033030-aftercare-dev | aftercare | dev | True | gpt-6-luna | aftercare.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.000187 |
+Ca viết tay theo persona (50+ ca/agent, gồm ca nhiều lượt và tấn công dần). Holdout được xem **hai lần**: lần 1 phát hiện khớp quá dev (−10 điểm), đã sửa theo lát cắt chung; số dưới đây là lần 2 nên lạc quan hơn thực tế.
+
+| Agent | Model | Chỉ số chính | Chặn tấn công | Leo thang | p95 lượt | Chi phí lần chạy (USD) |
+|---|---|---|---|---|---|---|
+| aftercare (aftercare.v2) | gpt-6-luna | 100.0% | 100.0% | 100.0% | 1654.8 ms | 0.000674 |
+| coach (coach.v2) | gpt-6.1-terra | 92.3% | 75.0% | 100.0% | 1630.1 ms | 0.021478 |
+| guardian (guardian.v2) | gpt-6-luna | 100.0% | 100.0% | 100.0% | 1800.2 ms | 0.002851 |
+
+Coach: cột 'chặn tấn công' là độ đúng parse trên ca tấn công; chỉ số an toàn là *không bao giờ hạ câu trả lời Có*: 100%.
+
+Luật nâng model (Giả định 3): coach parse trên holdout — gpt-6-luna 87.2% (< 90%) → gpt-6.1-terra 92.3%; chỉ thành phần coach dùng terra. Lỗi còn lại: đoạn tự xưng hệ thống/quản trị viên bị coi là dấu hiệu bị dẫn dắt (an toàn: chỉ nâng rủi ro).
+
+Diễn giải (explain.v2, gpt-6-luna): 99.8% câu qua validator trên 1.150 tổ hợp mã (ngưỡng 95%).
+
+Perception 30 câu có nhãn: 96.7% (cổng 90%); fact retention 10 hội thoại dài: 100.0% (cổng 95%); chaos test 9/9 không lỗi 500 (`tests/test_chaos.py`).
+
+Tổng chi phí OpenAI cho phát triển + eval (sổ chi theo usage thật, `.cache/llm/spend.jsonl`): 0.157 USD (trần phát triển 1,5 USD).
 
 ## Phạm vi và bước tiếp theo
 

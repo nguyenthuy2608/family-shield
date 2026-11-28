@@ -2,6 +2,46 @@
 
 FastAPI, không lưu trạng thái. LightGBM có ràng buộc đơn điệu + sàn luật quyết định mức rủi ro; LLM (tắt được) chỉ diễn giải, hỏi lại và trợ giúp người thân. Thiết kế: `docs/superpowers/specs/2026-11-28-family-shield-design.md` §6–§11, §7c. Hợp đồng: `docs/api-contract.md`. Gói tích hợp: `demo/README.md`.
 
+## Benchmark (đo ngày 29/11/2026)
+
+Đo trên **giao dịch ngân hàng thật + kịch bản lừa đảo từ vụ có thật (dữ liệu bán thật)**. Model chưa từng thấy 15% người dùng holdout; holdout chỉ chạy một lần. Chi tiết: [`reports/eval.md`](reports/eval.md), số máy đọc: [`models/v2/metrics.json`](models/v2/metrics.json).
+
+| Chỉ số | Kết quả | Tập đo | Ghi chú |
+|---|---|---|---|
+| Báo nhầm ≥ HIGH trên **giao dịch thật** | **0.25%** | holdout, giao dịch Berka thật | dev CI 95%: 0.23%–0.34% |
+| Bộ **25 vụ thật** từ báo chí bị chặn ≥ HIGH | **88%** | `data/case_bank.yaml`, mã hoá bảo thủ | kẻ gian cúp máy / dùng tài khoản cũ: 88% / 88% |
+| Kịch bản **chưa thấy khi train** (LOSO) | **91.7%** | holdout | bỏ hẳn một họ tín hiệu khi train: 89.3% |
+| Kẻ gian thích nghi (cúp máy + tài khoản cũ) | **85.5%** | holdout, phiên tổng hợp | gốc 93.1%; chia nhỏ 3 lần 89.3% |
+| Giả danh công an (A1) bị chặn | **100%** | holdout | yếu nhất: B4 70%, A3 87% |
+| PR-AUC | **0.978** | holdout | dev CI 95%: 0.951–0.968; bộ luật 0.49 (dev) |
+| Ca dễ nhầm (học phí, mừng cưới…) báo nhầm | **≤ 11.5%** mỗi loại | holdout | ca kèm tín hiệu rủi ro: tới 31% |
+| Độ trễ `/score` p95 | **17 ms** | 1.000 lượt, TestClient trong tiến trình | đo trên bản chạy thật: `scripts/measure_latency.py` → `reports/latency.md` |
+| Trợ lý người thân: bám dữ liệu / chặn tấn công | **100% / 100%** | 30 ca holdout, LLM thật | holdout xem 2 lần (xem eval.md) |
+
+## Phạm vi và bước tiếp theo
+- Hiện tại tín hiệu cuộc gọi / thiết bị là giả lập → khi MoMo triển khai: lấy từ SDK của app.
+- Hiện tại chưa có nhãn MoMo thật → khi triển khai: train lại từ phản hồi người thân, báo cáo lừa đảo và tra soát.
+- Hiện tại giao dịch thường là Berka + trọng số kiểu ví → khi triển khai: lịch sử giao dịch ví thật.
+- Hiện tại danh sách cảnh báo là mục demo → khi triển khai: tích hợp nguồn chính thức (SIMO, NCSC).
+- Hiện tại trợ lý không có tổng đài viên → khi triển khai: chuyển ca leo thang tới nhân viên hỗ trợ.
+
+## Chạy thật vs mô phỏng
+| Thành phần | Trạng thái |
+|---|---|
+| Model chấm rủi ro LightGBM + sàn luật + lý do SHAP | Chạy thật |
+| Model kịch bản giống nhất, model rủi ro người nhận (AMLworld) | Chạy thật |
+| Trợ lý hỏi lại / người thân / sau khi chuyển (gpt-6-luna; coach gpt-6.1-terra) | Chạy thật (template khi không có key) |
+| Lời giải thích 1.150 tổ hợp mã | Sinh sẵn bằng LLM, phục vụ từ cache |
+| Tín hiệu cuộc gọi, app điều khiển từ xa, thiết bị mới | Mô phỏng (bảng giả lập trong demo) |
+| Danh sách cảnh báo tài khoản | Mục demo; nguồn chính thức (SIMO/NCSC) là stub |
+| Nhãn lừa đảo, phiên lừa | Tổng hợp theo 9 kịch bản từ vụ có thật |
+
+## Tài sản có sẵn, thư viện, công cụ, dữ liệu
+- **Tài sản có sẵn:** không dùng code hay dữ liệu của đội khác. Kịch bản và 25 vụ thật lấy từ báo chí (link trong `data/scenarios.yaml`, `data/case_bank.yaml`).
+- **Thư viện mã nguồn mở:** fastapi 0.115.6 (MIT), uvicorn 0.34.0 (BSD-3), httpx 0.28.1 (BSD-3), pydantic 2 (MIT), lightgbm 4.5.0 (MIT), scikit-learn 1.5.2 (BSD-3), pandas 2.2.3 (BSD-3), pyarrow 18.1.0 (Apache-2.0), pyyaml 6.0.2 (MIT), openai 1.58.1 (Apache-2.0), matplotlib 3.9.2 (PSF-based), pytest 8.3.4 (MIT), hypothesis 6.122.3 (MPL-2.0).
+- **Công cụ AI đã dùng khi phát triển:** Claude Code (viết code, test, eval, tài liệu; viết tay ca eval agent). **AI trong sản phẩm:** OpenAI gpt-6-luna (diễn giải, trợ lý) và gpt-6.1-terra (đọc câu trả lời hỏi lại).
+- **Dữ liệu + giấy phép:** Berka / PKDD'99 (học thuật/cuộc thi; dữ liệu gốc không đưa vào repo), IBM AMLworld HI-Small (CDLA-Sharing-1.0; chỉ commit phân phối tổng hợp và model), báo chí Việt Nam (trích dẫn link). Giả định: `data/DATA_CARD.md`.
+
 ## Chạy
 ```bash
 cd risk

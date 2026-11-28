@@ -24,3 +24,8 @@ def test_gate_latency_p95():
 
 def test_gate_hard_negatives_base_cases():
     assert all(v <= 0.20 for v in SC["fpr_high_hard_negatives"].values())
+
+
+def test_pitch_numbers_match_committed_metrics():
+    from scripts.pitch_numbers import OUT, build
+    assert OUT.read_text(encoding="utf-8") == build()

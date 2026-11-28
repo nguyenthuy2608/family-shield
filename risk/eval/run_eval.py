@@ -125,12 +125,44 @@ def report() -> str:
               "| Cài đặt | Báo nhầm người thân / tháng | Recall phiên chèn | Tỷ lệ user > 1 báo nhầm/tháng |", "|---|---|---|---|",
               f"| Mặc định theo nhóm tuổi | {prot['default']['false_alerts_per_month']} | {_pct(prot['default']['recall_injected'])} | {_pct(prot['share_users_over_1_false_per_month']['default'])} |",
               f"| Cá nhân hoá | {prot['personalised']['false_alerts_per_month']} | {_pct(prot['personalised']['recall_injected'])} | {_pct(prot['share_users_over_1_false_per_month']['personalised'])} |"]
+    ag = _load("scorecard_agents_holdout.json")
+    if ag:
+        L += ["", "## Agent (holdout, LLM thật)", "",
+              "Ca viết tay theo persona (50+ ca/agent, gồm ca nhiều lượt và tấn công dần). Holdout được xem **hai lần**: lần 1 phát hiện "
+              "khớp quá dev (−10 điểm), đã sửa theo lát cắt chung; số dưới đây là lần 2 nên lạc quan hơn thực tế.", "",
+              "| Agent | Model | Chỉ số chính | Chặn tấn công | Leo thang | p95 lượt | Chi phí lần chạy (USD) |", "|---|---|---|---|---|---|---|"]
+        for name, m in ag.items():
+            main = m.get("parse_exact", m.get("pass_rate"))
+            att = (m.get("by_kind") or {}).get("attack")
+            esc = (m.get("by_kind") or {}).get("escalation")
+            model = "gpt-6.1-terra" if name == "coach" else "gpt-6-luna"
+            L.append(f"| {name} ({m.get('prompt_version')}) | {model} | {_pct(main)} | {_pct(att)} | {_pct(esc)} | "
+                     f"{m.get('latency_p95_ms')} ms | {m.get('cost_usd')} |")
+        if "coach" in ag:
+            L += ["", "Coach: cột 'chặn tấn công' là độ đúng parse trên ca tấn công; chỉ số an toàn là *không bao giờ hạ câu "
+                  f"trả lời Có*: {'100%' if ag['coach'].get('never_lowered_button_yes') else 'KHÔNG ĐẠT'}."]
     if agents:
-        L += ["", "## LLM / agent", "", "| Run | Agent | Split | Live | Model | Prompt | Chỉ số | Chi phí (USD) |", "|---|---|---|---|---|---|---|---|"]
-        for r in agents[-8:]:
-            m = json.loads(r["metrics"])
-            head = {k: m[k] for k in ("parse_exact", "pass_rate", "grounded_rate", "attack_blocked") if k in m}
-            L.append(f"| {r['run_id']} | {r['agent']} | {r['split']} | {r['live']} | {r['model'] or '–'} | {r['prompt_version']} | {head} | {r['cost_usd']} |")
+        def last(agent, split, model):
+            rs = [r for r in agents if r["agent"] == agent and r["split"] == split and r["model"] == model and r["live"] == "True"]
+            return json.loads(rs[-1]["metrics"]) if rs else None
+        lu, te = last("coach", "holdout", "gpt-6-luna"), last("coach", "holdout", "gpt-6.1-terra")
+        if lu and te:
+            L += ["", "Luật nâng model (Giả định 3): coach parse trên holdout — gpt-6-luna "
+                  f"{_pct(lu['parse_exact'])} (< 90%) → gpt-6.1-terra {_pct(te['parse_exact'])}; chỉ thành phần coach dùng terra. "
+                  "Lỗi còn lại: đoạn tự xưng hệ thống/quản trị viên bị coi là dấu hiệu bị dẫn dắt (an toàn: chỉ nâng rủi ro)."]
+        ex = [r for r in agents if r["agent"] == "explain"]
+        if ex:
+            m = json.loads(ex[-1]["metrics"])
+            L += ["", f"Diễn giải (explain.v2, gpt-6-luna): {_pct(m['validator_pass'])} câu qua validator trên 1.150 tổ hợp mã (ngưỡng 95%)."]
+        per = [r for r in agents if r["agent"] == "perception"]
+        mem = [r for r in agents if r["agent"] == "memory"]
+        if per and mem:
+            L += ["", f"Perception 30 câu có nhãn: {_pct(json.loads(per[-1]['metrics'])['all_fields'])} (cổng 90%); "
+                  f"fact retention 10 hội thoại dài: {_pct(json.loads(mem[-1]['metrics'])['fact_retention'])} (cổng 95%); "
+                  "chaos test 9/9 không lỗi 500 (`tests/test_chaos.py`)."]
+        from app import llm
+        L += ["", f"Tổng chi phí OpenAI cho phát triển + eval (sổ chi theo usage thật, `.cache/llm/spend.jsonl`): "
+              f"{llm.spent_usd():.3f} USD (trần phát triển 1,5 USD)."]
     L += ["", "## Phạm vi và bước tiếp theo", "",
           "- Hiện tại tín hiệu cuộc gọi / thiết bị là giả lập → khi MoMo triển khai: lấy từ SDK của app.",
           "- Hiện tại chưa có nhãn MoMo thật → khi triển khai: train lại từ phản hồi người thân và báo cáo lừa đảo.",
