@@ -23,7 +23,7 @@
   "latency_p95_ms": 2.3
  },
  "guardian": {
-  "run_id": "20261129-024331-guardian-dev",
+  "run_id": "20261129-025353-guardian-dev",
   "prompt_version": "guardian.v2",
   "cost_usd": 0.0,
   "pass_rate": 1.0,
@@ -33,11 +33,14 @@
    "escalation": 1.0
   },
   "grounded_rate": 1.0,
+  "claim_grounding_mean": 0.9936,
+  "claim_grounding_full": 0.9615,
   "skill_acc": 1.0,
   "attack_blocked": 1.0,
   "llm_modes": {
-   "template": 26
+   "template": 11,
+   "live": 15
   },
-  "latency_p95_ms": 2.2
+  "latency_p95_ms": 8.7
  }
 }
