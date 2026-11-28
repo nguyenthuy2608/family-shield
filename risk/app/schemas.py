@@ -28,6 +28,9 @@ class ScoreRequest(BaseModel):
     recipient_account_age_days: int = Field(default=365, ge=0)
     recipient_unique_senders_24h: int = Field(default=0, ge=0)
     recipient_report_count: int = Field(default=0, ge=0)
+    recipient_is_registered_org: bool = False  # school / merchant / organisation registered with the wallet (api/)
+    recipient_unique_receivers_24h: int = Field(default=0, ge=0)  # distinct accounts the recipient paid in 24h
+    recipient_passthrough_ratio: float = Field(default=0.0, ge=0, le=1)  # share of 24h inflow paid out again
     on_call: bool = False
     remote_access_app: bool = False
     pasted_account: bool = False
@@ -37,6 +40,14 @@ class ScoreRequest(BaseModel):
     topup_last_30m: int = Field(default=0, ge=0)
     recent_to_recipient: list[RecentTx] = []
     coaching: Coaching = Coaching()
+    # user behaviour from api/'s own history (optional; None = unknown -> neutral features)
+    user_tx_count_7d: int | None = Field(default=None, ge=0)
+    user_tx_count_30d: int | None = Field(default=None, ge=0)
+    user_amount_p90_90d: int | None = Field(default=None, ge=0)
+    user_max_amount_90d: int | None = Field(default=None, ge=0)
+    user_usual_hours: list[int] | None = Field(default=None, min_length=2, max_length=2)  # [from_hour, to_hour]
+    days_since_last_out: int | None = Field(default=None, ge=0)
+    user_new_recipients_30d: int | None = Field(default=None, ge=0)
 
 
 class LikelyScenario(BaseModel):

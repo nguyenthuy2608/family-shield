@@ -14,6 +14,7 @@ from sklearn.isotonic import IsotonicRegression
 
 from app.features import FEATURE_NAMES, MONOTONE, build_features
 from app.model import MODEL_DIR
+from app.scenarios import load_scenarios
 from app.schemas import ScoreRequest
 
 ALERT_RATES = {"MEDIUM": 0.03, "HIGH": 0.005, "CRITICAL": 0.002}  # spec §7, on normal transfers
@@ -25,6 +26,7 @@ TRAIN_SCAM_USER_FRAC = 0.25  # see ledger ruling: recall/FPR gates do not depend
 # Berka pays fixed payees (0.9% of transfers go to a new recipient); a P2P wallet is assumed at 20%.
 # Real normal rows to new recipients are re-weighted to that share (importance weighting, DATA_CARD).
 TARGET_NEW_RECIPIENT_SHARE = 0.20
+TARGET_ORG_SHARE = 0.20
 HARD_NEG_WEIGHT = 3.0  # N1-N6 are ~0.5% of rows each; up-weighted so the model learns them (Task 3c)
 
 
@@ -36,6 +38,13 @@ def sample_weights(df: pd.DataFrame) -> np.ndarray:
     if n_new and n_old:
         t = TARGET_NEW_RECIPIENT_SHARE
         w[normal & new] = t * n_old / ((1 - t) * n_new)
+    # Berka pays organisations (bills, insurance, loans) in ~65% of transfers; a P2P wallet's transfer stream
+    # has far fewer (bills go through bill-pay). Re-weight normal org rows to TARGET_ORG_SHARE (assumption).
+    org = np.array([bool(r.get("recipient_is_registered_org")) for r in df.request])
+    w_org, w_rest = w[normal & org].sum(), w[normal & ~org].sum()
+    if w_org and w_rest:
+        t = TARGET_ORG_SHARE
+        w[normal & org] *= t * w_rest / ((1 - t) * w_org)
     w[df.scenario.str.startswith("N").values] = HARD_NEG_WEIGHT
     return w
 
@@ -79,6 +88,7 @@ def train(train_df: pd.DataFrame, val_df: pd.DataFrame, out_dir: str | Path, ver
     knots = thresholds(raw_va[normal], raw_va, w_va[normal])
 
     booster.save_model(str(out / "model.txt"))
+    _train_scenario_model(train_df, val_df, X_tr, X_va, out)
     (out / "features.json").write_text(json.dumps({"version": version, "features": FEATURE_NAMES,
                                                    "monotone": MONOTONE}, indent=1), encoding="utf-8")
     (out / "thresholds.json").write_text(json.dumps({"alert_rates": ALERT_RATES, "raw": knots[1:4], "knots": knots,
@@ -86,6 +96,27 @@ def train(train_df: pd.DataFrame, val_df: pd.DataFrame, out_dir: str | Path, ver
     (out / "calibration.json").write_text(json.dumps({"x": iso.X_thresholds_.tolist(), "y": iso.y_thresholds_.tolist()}),
                                           encoding="utf-8")
     return {"best_iteration": booster.best_iteration, "n_train": len(train_df), "n_val": len(val_df)}
+
+
+SCENARIO_PARAMS = dict(objective="multiclass", learning_rate=0.05, num_leaves=15, min_data_in_leaf=20,
+                       feature_fraction=0.9, lambda_l2=1.0, verbose=-1, seed=0, deterministic=True, num_threads=4)
+
+
+def _train_scenario_model(train_df, val_df, X_tr, X_va, out: Path) -> None:
+    """Multiclass LightGBM on scam rows (label = scenario code) for likely_scenario (Task 3d)."""
+    classes = [s.code for s in load_scenarios() if s.group != "neg"]
+    idx = {c: i for i, c in enumerate(classes)}
+    tr = train_df.scenario.isin(classes).values
+    va = val_df.scenario.isin(classes).values
+    if len(set(train_df.scenario[tr])) < 2:
+        return
+    dtr = lgb.Dataset(X_tr[tr], train_df.scenario[tr].map(idx).values, feature_name=FEATURE_NAMES)
+    p = {**SCENARIO_PARAMS, "num_class": len(classes)}
+    valid = [lgb.Dataset(X_va[va], val_df.scenario[va].map(idx).values, reference=dtr)] if va.any() else []
+    cb = [lgb.early_stopping(50, verbose=False)] if valid else []
+    b = lgb.train(p, dtr, num_boost_round=500 if valid else 100, valid_sets=valid, callbacks=cb)
+    b.save_model(str(out / "scenario_model.txt"))
+    (out / "scenario.json").write_text(json.dumps({"classes": classes}), encoding="utf-8")
 
 
 def build_dataset(seed: int = SEED, scam_user_frac: float = TRAIN_SCAM_USER_FRAC) -> pd.DataFrame:
@@ -104,5 +135,5 @@ if __name__ == "__main__":
     tr, va, te = split_by_user(df, seed=SEED)
     scam_users = df[df.scenario.isin({"A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4", "X1"})].user_id.nunique()
     print(f"rows={len(df)} users={df.user_id.nunique()} scam_users={scam_users} label_rate={df.label.mean():.4f}")
-    info = train(tr, va, Path(sys.argv[1]) if len(sys.argv) > 1 else MODEL_DIR)
+    info = train(tr, va, Path(sys.argv[1]) if len(sys.argv) > 1 else MODEL_DIR, version=MODEL_DIR.name)
     print(info)

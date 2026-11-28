@@ -31,6 +31,7 @@ def test_scorecard_fields(run):
     for k in ["pr_auc", "recall_at_1pct", "recall_by_scenario", "loso_recall", "loso_recall_mean",
               "loso_signal_family", "loso_signal_family_recall", "recall_by_n_signals",
               "fpr_high_real_berka", "fpr_high_wallet_weighted", "fpr_hard_negatives_mean", "scenario_acc",
+              "fpr_high_hard_negatives_risky", "reason_precision", "amount_weighted_recall",
               "case_bank_recall_high", "case_bank_adaptive_recall", "b1_step_caught_median", "latency_p95_ms",
               "gates", "saturated", "saturated_metrics", "benchmark_version"]:
         assert k in sc, k
@@ -60,7 +61,7 @@ def test_saturation_flag():
 def test_hard_negative_gate():
     from eval.harness import gates
     base = {"recall_by_scenario": {"A1": 0.95}, "fpr_high_real_berka": 0.005, "latency_p95_ms": 5,
-            "fpr_high_hard_negatives": {"N1": 0.1, "N2": 0.2}}
+            "fpr_high_hard_negatives": {"N1": 0.1, "N2": 0.2}, "fpr_high_hard_negatives_risky": {"N1": 0.9}}
     assert gates(base)["hard_negatives"]
     assert not gates({**base, "fpr_high_hard_negatives": {"N1": 0.1, "N2": 0.21}})["hard_negatives"]
 
@@ -150,3 +151,58 @@ def test_batch_likely_matches_scorer(data, monkeypatch):
     monkeypatch.setattr(scorer, "_model", m)
     for (_, row), r in zip(batch.iterrows(), sample.request):
         assert scorer.score_request(ScoreRequest(**r)).likely_scenario.code == row.likely
+
+
+def test_reason_quality_on_handmade_rows():
+    import pandas as pd
+    from eval.harness import reason_quality, true_codes
+    base = {n: 0.0 for n in FEATURE_NAMES}
+    base.update(recipient_account_age_days=365.0, chain_len=1.0, growth_ratio=1.0, monotonic_frac=1.0, rapid_debits=1.0,
+                hour=23.0, amount_vs_user_p90=1.0, amount_vs_user_max=1.0, velocity_7d_vs_30d=1.0)
+    a1 = {**base, "scenario": "A1", "on_call": 1.0, "is_new_recipient": 1.0, "level": "CRITICAL",
+          "reason_codes": ["ON_CALL_DURING_TRANSFER", "LATE_NIGHT"]}
+    assert true_codes(pd.Series(a1)) == {"ON_CALL_DURING_TRANSFER", "NEW_RECIPIENT"}  # late hour = coincidence
+    prec, rec = reason_quality(pd.DataFrame([a1]))
+    assert prec == 0.5 and rec == 0.5
+
+
+def test_amount_weighted_recall():
+    import pandas as pd
+    from eval.harness import amount_metrics
+    df = pd.DataFrame({"scenario": ["A1", "A1", "normal"], "amount": [100, 300, 50], "level": ["HIGH", "LOW", "HIGH"]})
+    awr, prevented = amount_metrics(df)
+    assert awr == 0.25 and prevented == 100
+
+
+def test_search_configs_and_bootstrap(run):
+    from eval.search import SPACE, bootstrap_ci, sample_configs
+    a, b = sample_configs(5, seed=1), sample_configs(5, seed=1)
+    assert a == b and all(cfg[k] in SPACE[k] for cfg in a for k in SPACE)
+    _, scored, _ = run
+    ci = bootstrap_ci(scored, n=30)
+    for k in ("pr_auc", "recall", "fpr"):
+        lo, hi = ci[k]["ci95"]
+        assert lo <= ci[k]["mean"] <= hi
+
+
+def test_compare_baselines_run_on_fixture(data):
+    from eval.compare import ABLATION, _fit_eval, _summary, candidates, drop_family
+    df, X = data
+    tr, va = _inner_split(df, 0)
+    ev = ~(tr | va) | va  # any rows; smoke test of the pipeline
+    for name in ("rules", "logistic_regression"):
+        s, _ = _fit_eval(name, candidates()[name], df, X, tr, va, va)
+        res = _summary(s)
+        assert 0 <= res["pr_auc"] <= 1 and set(s.level) <= {"LOW", "MEDIUM", "HIGH", "CRITICAL"}
+    Xn = drop_family(X, "device")
+    assert (Xn[:, FEATURE_NAMES.index("on_call")] == 0).all()
+    assert set(ABLATION) == {"transaction", "chain", "recipient", "device", "family", "coaching", "user_behaviour"}
+
+
+def test_calibration_compare_and_age_check(run):
+    from eval.calibration import age_fpr_check, compare_calibrators
+    _, scored, _ = run
+    c = compare_calibrators(scored)
+    assert c["chosen"] in {"isotonic", "platt"} and c["isotonic"]["brier"] >= 0
+    a = age_fpr_check(scored)
+    assert set(a["by_age"]) <= {"18-22", "23-44", "45+"}

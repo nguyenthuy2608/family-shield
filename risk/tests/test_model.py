@@ -100,3 +100,39 @@ def test_weighted_quantile():
     x = np.array([0.0, 1.0, 2.0, 3.0])
     assert weighted_quantile(x, np.ones(4), 0.5) in (1.0, 2.0)
     assert weighted_quantile(x, np.array([1, 1, 1, 100.0]), 0.5) == 3.0
+
+
+def test_scenario_model_written_and_used(model_dir, monkeypatch):
+    from app.scenarios import load_scenarios
+    assert (model_dir / "scenario_model.txt").exists()
+    m = RiskModel.load(model_dir)
+    f = {n: 0.0 for n in FEATURE_NAMES}
+    f.update(on_call=1.0, amount_to_balance=0.95, is_new_recipient=1.0, recipient_account_age_days=3.0)
+    ls = m.likely(f)
+    assert ls.code is None or ls.code in {s.code for s in load_scenarios() if s.group != "neg"}
+    assert ls.match in {"high", "medium", "none"}
+
+
+def test_scenario_model_corrupt_falls_back_to_rule_table(model_dir, tmp_path, monkeypatch):
+    for p in model_dir.iterdir():
+        (tmp_path / p.name).write_bytes(p.read_bytes())
+    (tmp_path / "scenario_model.txt").write_text("garbage", encoding="utf-8")
+    m = RiskModel.load(tmp_path)  # main model still loads
+    assert m.scenario_booster is None
+    monkeypatch.setattr(scorer, "_model", m)
+    r = scorer.score_request(ScoreRequest(at="2026-12-01T21:30:00", amount=48_500_000, balance=50_000_000,
+                                          is_new_recipient=True, on_call=True, recipient_account_age_days=3,
+                                          recipient_unique_senders_24h=8))
+    assert r.engine == "model" and r.likely_scenario.code == "A1"  # rule table
+
+
+def test_normal_org_weights_hit_target_share():
+    import numpy as np
+    from train.train import TARGET_ORG_SHARE, sample_weights
+    df = generate(make_berka_like(n_accounts=100), FANIN, seed=4, demo_copies=0, scam_user_frac=0.1)
+    df.loc[df.index[:200], "request"] = [dict(r, recipient_is_registered_org=True) for r in df.request[:200]]
+    w = sample_weights(df)
+    normal = (df.scenario == "normal").values
+    org = np.array([bool(r.get("recipient_is_registered_org")) for r in df.request])
+    share = w[normal & org].sum() / w[normal].sum()
+    assert abs(share - TARGET_ORG_SHARE) < 1e-6

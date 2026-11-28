@@ -13,7 +13,17 @@
      "recipient_account_age_days": 3,
      "recipient_unique_senders_24h": 8,
      "on_call": true,
-     "pasted_account": true
+     "pasted_account": true,
+     "user_tx_count_7d": 2,
+     "user_tx_count_30d": 9,
+     "user_amount_p90_90d": 2500000,
+     "user_max_amount_90d": 5000000,
+     "user_usual_hours": [
+      7,
+      21
+     ],
+     "days_since_last_out": 3,
+     "user_new_recipients_30d": 1
     },
     "expect": {
      "levels": [
@@ -44,7 +54,17 @@
        "at": "2026-12-01T21:20:00+07:00",
        "direction": "in"
       }
-     ]
+     ],
+     "user_tx_count_7d": 4,
+     "user_tx_count_30d": 15,
+     "user_amount_p90_90d": 600000,
+     "user_max_amount_90d": 1200000,
+     "user_usual_hours": [
+      8,
+      23
+     ],
+     "days_since_last_out": 1,
+     "user_new_recipients_30d": 3
     },
     "expect": {
      "levels": [
@@ -72,7 +92,17 @@
        "at": "2026-12-01T21:30:00+07:00",
        "direction": "out"
       }
-     ]
+     ],
+     "user_tx_count_7d": 4,
+     "user_tx_count_30d": 15,
+     "user_amount_p90_90d": 600000,
+     "user_max_amount_90d": 1200000,
+     "user_usual_hours": [
+      8,
+      23
+     ],
+     "days_since_last_out": 1,
+     "user_new_recipients_30d": 3
     },
     "expect": {
      "levels": [
@@ -107,7 +137,17 @@
        "at": "2026-12-01T21:40:00+07:00",
        "direction": "out"
       }
-     ]
+     ],
+     "user_tx_count_7d": 4,
+     "user_tx_count_30d": 15,
+     "user_amount_p90_90d": 600000,
+     "user_max_amount_90d": 1200000,
+     "user_usual_hours": [
+      8,
+      23
+     ],
+     "days_since_last_out": 1,
+     "user_new_recipients_30d": 3
     },
     "expect": {
      "levels": [
@@ -146,7 +186,17 @@
       "coached": 1,
       "secrecy_requested": 0,
       "urgency_pressure": 0
-     }
+     },
+     "user_tx_count_7d": 4,
+     "user_tx_count_30d": 15,
+     "user_amount_p90_90d": 600000,
+     "user_max_amount_90d": 1200000,
+     "user_usual_hours": [
+      8,
+      23
+     ],
+     "days_since_last_out": 1,
+     "user_new_recipients_30d": 3
     },
     "expect": {
      "levels": [
@@ -158,5 +208,32 @@
     }
    }
   ]
+ },
+ "personas": {
+  "me_58": {
+   "user_tx_count_7d": 2,
+   "user_tx_count_30d": 9,
+   "user_amount_p90_90d": 2500000,
+   "user_max_amount_90d": 5000000,
+   "user_usual_hours": [
+    7,
+    21
+   ],
+   "days_since_last_out": 3,
+   "user_new_recipients_30d": 1
+  },
+  "con_sv_20": {
+   "user_tx_count_7d": 4,
+   "user_tx_count_30d": 15,
+   "user_amount_p90_90d": 600000,
+   "user_max_amount_90d": 1200000,
+   "user_usual_hours": [
+    8,
+    23
+   ],
+   "days_since_last_out": 1,
+   "user_new_recipients_30d": 3
+  },
+  "note": "demo users' 90-day history, sent by api/ like in production"
  }
 }

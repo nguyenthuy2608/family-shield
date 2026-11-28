@@ -3,11 +3,13 @@
 Noise rates and recipient profiles follow spec §8; every assumption is listed in DATA_CARD.md.
 """
 from datetime import timedelta
+from functools import lru_cache
 
 import numpy as np
 import pandas as pd
 
 from app.scenarios import load_scenarios
+from data.berka import user_history_stats
 
 SCAM = ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4", "X1"]
 NEG = ["N1", "N2", "N3", "N4", "N5", "N6"]
@@ -33,6 +35,9 @@ PASTED_NEW_RECIPIENT = .30
 TWO_WAY = {"known": .05, "new": .01}
 # paying the same person in parts within a day; Berka has no same-day repeats (assumption, DATA_CARD)
 SPLIT_PAYMENT = .05
+RECURRING = {"N2", "N4"}  # monthly allowance, hụi
+# recipient registered as an organisation (school, merchant) — assumption per hard negative (DATA_CARD)
+ORG_P = {"N1": .9, "N4": .1, "N5": .5, "N6": .6}
 HARD_NEG_RISKY = .3  # hard negatives carrying 1-2 risk signals, e.g. wedding gift at 22h (assumption)
 HARD_NEG_SIGNALS = ["late_night", "on_call", "pasted_account", "new_device"]
 # scam-session defaults when scenarios.yaml does not set p_*
@@ -57,6 +62,27 @@ def _log_uniform(rng, lo_hi) -> float:
     return float(np.exp(rng.uniform(np.log(lo_hi[0]), np.log(lo_hi[1]))))
 
 
+def _user_stats(row, usual_hours=None, extra_tx: int = 0, extra_max: float = 0.0, extra_new: int = 0) -> dict:
+    """api/-side user history fields, from the Berka row's backward-looking stats (+ earlier steps of a session)."""
+    def val(c):
+        v = getattr(row, c, np.nan)
+        return None if v is None or pd.isna(v) else v
+    c7, c30, p90, mx, dsl, n30 = (val(c) for c in ("tx_count_7d", "tx_count_30d", "amount_p90_90d", "max_amount_90d",
+                                                   "days_since_last_out", "new_recipients_30d"))
+    mx = max(mx or 0.0, extra_max) or None
+    return dict(user_tx_count_7d=None if c7 is None else int(c7) + extra_tx,
+                user_tx_count_30d=None if c30 is None else int(c30) + extra_tx,
+                user_amount_p90_90d=None if p90 is None else int(p90),
+                user_max_amount_90d=None if mx is None else int(mx),
+                user_usual_hours=usual_hours,
+                days_since_last_out=None if dsl is None else (0 if extra_tx else int(dsl)),
+                user_new_recipients_30d=None if n30 is None else int(n30) + extra_new)
+
+
+def _usual_hours(hours: list[int]) -> list[int] | None:
+    return [int(np.percentile(hours, 10)), int(np.percentile(hours, 90))] if len(hours) >= 5 else None
+
+
 def _req(at, amount, balance, median, **kw) -> dict:
     r = dict(at=at.to_pydatetime() if hasattr(at, "to_pydatetime") else at, amount=int(max(amount, 1000)),
              balance=int(max(balance, 0)), user_median_amount=int(median))
@@ -66,11 +92,33 @@ def _req(at, amount, balance, median, **kw) -> dict:
     return r
 
 
+def _flow(rng, group: str) -> dict:
+    """Unique receivers + pass-through of a recipient, sampled from AMLworld (clean accounts / laundering days)."""
+    j = _joint()
+    if not j:
+        return {}
+    rows = j[group]
+    k = int(rng.choice(len(rows), p=np.array([w for *_, w in rows]) / sum(w for *_, w in rows)))
+    return dict(recipient_unique_receivers_24h=rows[k][1], recipient_passthrough_ratio=rows[k][2])
+
+
+@lru_cache(maxsize=1)
+def _joint():
+    from data.aml import JOINT_PATH, load_joint
+    return load_joint() if JOINT_PATH.exists() else None
+
+
 def _clean_recipient(rng, fanin) -> dict:
     young = rng.random() < .02
     return dict(recipient_account_age_days=int(rng.uniform(0, 30) if young else rng.uniform(30, 3650)),
                 recipient_unique_senders_24h=_sample_dist(rng, fanin["clean"]),
-                recipient_report_count=int(rng.random() < .005))
+                recipient_report_count=int(rng.random() < .005), **_flow(rng, "clean"))
+
+
+def _org_recipient(rng) -> dict:
+    """Registered organisation: old account, many payers a day, never reported."""
+    return dict(recipient_account_age_days=int(rng.uniform(365, 3650)), recipient_unique_senders_24h=int(rng.integers(5, 201)),
+                recipient_report_count=0, recipient_is_registered_org=True)
 
 
 def _mule_recipient(rng, fanin) -> dict:
@@ -78,7 +126,7 @@ def _mule_recipient(rng, fanin) -> dict:
     return dict(recipient_account_age_days=int(rng.uniform(0, 7) if young else rng.uniform(7, 3650)),  # rented/bought older accounts
                 recipient_unique_senders_24h=_sample_dist(rng, fanin["laundering"]),
                 recipient_report_count=int(rng.integers(1, 6)) if rng.random() < MULE["reported_frac"] else 0,
-                recipient_flagged=bool(rng.random() < MULE["flagged_frac"]))
+                recipient_flagged=bool(rng.random() < MULE["flagged_frac"]), **_flow(rng, "laundering"))
 
 
 def _normal_rows(df: pd.DataFrame, fanin, rng) -> list[dict]:
@@ -94,15 +142,19 @@ def _normal_rows(df: pd.DataFrame, fanin, rng) -> list[dict]:
     split_mult, split_min = rng.uniform(0.3, 1.5, size=(n, 2)), np.sort(rng.integers(5, 24 * 60, size=(n, 2)), axis=1)
     ats = df.date + pd.to_timedelta(hours, unit="h") + pd.to_timedelta(minutes, unit="m")
     df = df.assign(at=ats.values)
+    # same-day transfers keep Berka's order, so backward stats never count a later-in-the-day transfer
+    df["at"] = df.groupby(["account_id", "date"]).at.transform(lambda x: np.sort(x.values))
     rec_profile: dict = {}
     history: dict = {}
     rows = []
-    for i, r in enumerate(df.sort_values(["account_id", "at"]).itertuples()):
+    hours_seen: dict = {}
+    for i, r in enumerate(df.sort_values(["account_id", "at"], kind="stable").itertuples()):
         key = (r.account_id, r.recipient)
         if key not in rec_profile:
-            rec_profile[key] = _clean_recipient(rng, fanin)
+            rec_profile[key] = _org_recipient(rng) if getattr(r, "is_org", False) else _clean_recipient(rng, fanin)
         prof = dict(rec_profile[key])
-        prof["recipient_unique_senders_24h"] = _sample_dist(rng, fanin["clean"])
+        if not prof.get("recipient_is_registered_org"):
+            prof["recipient_unique_senders_24h"] = _sample_dist(rng, fanin["clean"])
         past = [t for t in history.get(key, []) if r.at - timedelta(hours=24) <= t["at"] < r.at]
         if split_u[i] < SPLIT_PAYMENT:
             past += [{"amount": int(r.amount * split_mult[i, j]), "at": (r.at - timedelta(minutes=int(split_min[i, j]))).to_pydatetime(),
@@ -118,10 +170,12 @@ def _normal_rows(df: pd.DataFrame, fanin, rng) -> list[dict]:
                    note_risky_keyword=bool(noise["note_risky_keyword"][i]),
                    topup_last_30m=int(r.amount * topup_mult[i]) if noise["topup"][i] else 0,
                    coaching={"coached": int(noise["coached"][i]), "secrecy_requested": int(noise["secrecy_requested"][i]),
-                             "urgency_pressure": int(noise["urgency_pressure"][i])})
+                             "urgency_pressure": int(noise["urgency_pressure"][i])},
+                   **_user_stats(r, _usual_hours(hours_seen.get(r.account_id, []))))
+        hours_seen.setdefault(r.account_id, []).append(pd.Timestamp(r.at).hour)
         history.setdefault(key, []).append({"amount": req["amount"], "at": req["at"], "direction": "out"})
         rows.append(dict(user_id=str(r.account_id), session_id=f"n{i}", step=1, scenario="normal", label=0,
-                         at=pd.Timestamp(r.at), age_group=r.age_group, request=req))
+                         at=pd.Timestamp(r.at), age_group=r.age_group, variant="base", request=req))
     return rows
 
 
@@ -145,7 +199,8 @@ def _signal_plan(rng, p) -> dict[str, bool]:
     return {sig: bool(rng.random() < pr) for sig, pr in p.get("p_signals", {}).items()}
 
 
-def _scam_session(rng, code, params, anchor, user_id, age_group, fanin, sid, overrides=None) -> list[dict]:
+def _scam_session(rng, code, params, anchor, user_id, age_group, fanin, sid, overrides=None,
+                  usual_hours=None) -> list[dict]:
     p = {**SCAM_DEFAULT, **params, **(overrides or {})}
     on = _signal_plan(rng, p)
     use = lambda sig, default=True: on.get(sig, default)  # noqa: E731  (signal not expected -> scenario default)
@@ -217,14 +272,16 @@ def _scam_session(rng, code, params, anchor, user_id, age_group, fanin, sid, ove
         req = _req(t, amount, balance, median, is_new_recipient=new_recipient and s == 0, **recipient, **device,
                    topup_last_30m=int(topup), note_risky_keyword=note,
                    recent_to_recipient=[e for e in events if t - timedelta(hours=24) <= e["at"] <= t],
-                   coaching=coaching if s + 1 >= coach_at else None)
+                   coaching=coaching if s + 1 >= coach_at else None,
+                   **_user_stats(anchor, usual_hours, extra_tx=s, extra_max=max(amounts, default=0.0),
+                                 extra_new=int(new_recipient and s > 0)))
         if req["coaching"] is None:
             req["coaching"] = {"coached": 0, "secrecy_requested": 0, "urgency_pressure": 0}
         amounts.append(amount)
         events.append({"amount": req["amount"], "at": t, "direction": "out"})
         balance = max(balance - amount, 0.0)
         yield dict(user_id=user_id, session_id=sid, step=s + 1, scenario=code, label=1, at=pd.Timestamp(t),
-                   age_group=age_group, request=req)
+                   age_group=age_group, variant="base", request=req)
         if code == "B1" and s == 0 and use("inbound_bait"):  # commission paid back x1.1 after the first task
             back = amount * 1.1
             events.append({"amount": int(back), "at": t + timedelta(minutes=2), "direction": "in"})
@@ -232,7 +289,7 @@ def _scam_session(rng, code, params, anchor, user_id, age_group, fanin, sid, ove
         t = t + timedelta(minutes=int(rng.integers(gap[0], gap[1] + 1)))
 
 
-def _hard_negative(rng, code, params, anchor, user_id, age_group, fanin, sid) -> dict:
+def _hard_negative(rng, code, params, anchor, user_id, age_group, fanin, sid, usual_hours=None) -> dict:
     hour = int(rng.choice(24, p=HOUR_P))
     t = anchor.date + timedelta(hours=hour, minutes=int(rng.integers(0, 60)))
     amount = _log_uniform(rng, params["amount_vnd"])
@@ -260,19 +317,27 @@ def _hard_negative(rng, code, params, anchor, user_id, age_group, fanin, sid) ->
         rec.update(recipient_account_age_days=int(rng.uniform(1, 60)), recipient_unique_senders_24h=int(rng.integers(5, 31)),
                    recipient_report_count=0)
     new_recipient = bool(params.get("new_recipient", False))
+    if rng.random() < ORG_P.get(code, 0):
+        rec["recipient_is_registered_org"] = True
+    variant = "base"
     if code == "N1" and rng.random() < .3:  # school's new account for this term
-        new_recipient = True
+        new_recipient, variant = True, "risky"
         rec.update(recipient_account_age_days=int(rng.uniform(0, 30)), recipient_unique_senders_24h=int(rng.integers(20, 201)))
     if rng.random() < HARD_NEG_RISKY:  # 1-2 risk signals on an innocent transfer (addendum-hardening §1)
+        variant = "risky"
         for sig in rng.choice(HARD_NEG_SIGNALS, size=int(rng.integers(1, 3)), replace=False):
             if sig == "late_night":
                 t = anchor.date + timedelta(hours=int(rng.integers(22, 24)), minutes=int(rng.integers(0, 60)))
             else:
                 kw[str(sig)] = True
+    stats = _user_stats(anchor, usual_hours)
+    if code in RECURRING:  # paid every month: a similar amount is already in the 90-day history
+        stats["user_max_amount_90d"] = max(stats["user_max_amount_90d"] or 0, int(amount * _uniform(rng, (1.0, 1.2))))
+        stats["user_amount_p90_90d"] = max(stats["user_amount_p90_90d"] or 0, int(amount * _uniform(rng, (0.8, 1.0))))
     req = _req(t, amount, balance, anchor.user_median, is_new_recipient=new_recipient,
-               topup_last_30m=int(topup), recent_to_recipient=recent, **rec, **kw)
+               topup_last_30m=int(topup), recent_to_recipient=recent, **rec, **kw, **stats)
     return dict(user_id=user_id, session_id=sid, step=1, scenario=code, label=0, at=pd.Timestamp(t),
-                age_group=age_group, request=req)
+                age_group=age_group, variant=variant, request=req)
 
 
 def _demo_sessions(rng, copies: int, fanin, scen) -> list[dict]:
@@ -307,7 +372,15 @@ def generate(berka_df: pd.DataFrame, fanin: dict, seed: int, demo_copies: int = 
              scam_user_frac: float = 0.015, hard_neg_frac: float = 0.03) -> pd.DataFrame:
     rng = np.random.default_rng(seed)
     scen = {s.code: s.params for s in load_scenarios()}
+    if "tx_count_7d" not in berka_df:  # fixtures: derive the backward stats from the given rows
+        berka_df = user_history_stats(berka_df)
     rows = _normal_rows(berka_df, fanin, rng)
+    seen = {}
+    for r in rows:
+        seen.setdefault(r["user_id"], []).append((r["at"], r["at"].hour))
+
+    def usual(acc, day):
+        return _usual_hours([h for t, h in seen.get(str(acc), []) if t < day])
 
     by_user = {acc: g for acc, g in berka_df.groupby("account_id")}
     accounts = sorted(by_user)
@@ -322,7 +395,8 @@ def generate(berka_df: pd.DataFrame, fanin: dict, seed: int, demo_copies: int = 
             mix = MIX[age]
             code = str(rng.choice(list(mix), p=np.array(list(mix.values())) / sum(mix.values())))
         anchor = _pick_anchor(rng, g, scen[code].get("months"))
-        rows += list(_scam_session(rng, code, scen[code], anchor, str(acc), age, fanin, f"s{i}"))
+        rows += list(_scam_session(rng, code, scen[code], anchor, str(acc), age, fanin, f"s{i}",
+                                   usual_hours=usual(acc, anchor.date)))
 
     n_neg = round(hard_neg_frac * len(berka_df))
     for i in range(n_neg):
@@ -330,7 +404,8 @@ def generate(berka_df: pd.DataFrame, fanin: dict, seed: int, demo_copies: int = 
         acc = accounts[int(rng.integers(0, len(accounts)))]
         g = by_user[acc]
         anchor = _pick_anchor(rng, g, scen[code].get("months"))
-        rows.append(_hard_negative(rng, code, scen[code], anchor, str(acc), g.age_group.iloc[0], fanin, f"h{i}"))
+        rows.append(_hard_negative(rng, code, scen[code], anchor, str(acc), g.age_group.iloc[0], fanin, f"h{i}",
+                                   usual_hours=usual(acc, anchor.date)))
 
     rows += _demo_sessions(rng, demo_copies, fanin, scen)
     df = pd.DataFrame(rows)

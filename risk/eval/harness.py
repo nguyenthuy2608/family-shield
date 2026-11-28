@@ -20,8 +20,8 @@ from sklearn.metrics import average_precision_score
 
 from app import scorer
 from app.features import FEATURE_NAMES, build_features
-from app.model import RiskModel, raw_to_score
-from app.reasons import apply_floors, code_contributions, top_reasons
+from app.model import RiskModel, likely_from_proba, raw_to_score
+from app.reasons import FEATURE_TO_CODE, TRIGGERS, apply_floors, code_contributions, top_reasons
 from app.rules import level_of
 from app.scenarios import likely_scenario
 from app.schemas import ScoreRequest
@@ -46,7 +46,7 @@ FAMILIES = {
     "chain": {"chain_len": 1, "growth_ratio": 1, "monotonic_frac": 1, "cum_out_to_balance": None, "inbound_bait": 0,
               "rapid_debits": 1, "topup_then_out": 0},
     "recipient": {"recipient_account_age_days": 365, "recipient_unique_senders_24h": 0, "recipient_report_count": 0,
-                  "recipient_flagged": 0},
+                  "recipient_flagged": 0, "recipient_is_registered_org": 0, "recipient_risk": 0.0027},
     "family": {"family_alert_24h": 0},
 }
 SATURATED = 0.99
@@ -68,6 +68,9 @@ def score_rows(model: RiskModel, X: np.ndarray, meta: pd.DataFrame) -> pd.DataFr
     raw = contrib.sum(axis=1)
     s = np.rint(raw_to_score(raw, model.knots)).astype(int)
     scores, levels, codes_all, likely = [], [], [], []
+    scen = None
+    if model.scenario_booster is not None:
+        scen = [likely_from_proba(p, model.scenario_classes).code for p in model.scenario_proba(X)]
     for i in range(len(X)):
         f = dict(zip(FEATURE_NAMES, X[i]))
         c = dict(zip(FEATURE_NAMES, contrib[i, :-1]))
@@ -75,8 +78,10 @@ def score_rows(model: RiskModel, X: np.ndarray, meta: pd.DataFrame) -> pd.DataFr
         scores.append(sc)
         levels.append(level_of(sc))
         codes_all.append(codes)
-        likely.append(likely_scenario(codes + [k for k in code_contributions(c, f) if k not in codes], f).code)
+        likely.append(scen[i] if scen is not None else
+                      likely_scenario(codes + [k for k, cond in TRIGGERS.items() if k not in codes and cond(f)], f).code)
     out = meta[["user_id", "session_id", "step", "scenario", "label", "age_group"]].reset_index(drop=True).copy()
+    out["variant"] = meta["variant"].values if "variant" in meta else "base"
     out["amount"] = [r["amount"] for r in meta.request]
     out = pd.concat([out, pd.DataFrame(X, columns=FEATURE_NAMES),
                      pd.DataFrame(contrib[:, :-1], columns=[f"shap_{n}" for n in FEATURE_NAMES])], axis=1)
@@ -96,6 +101,38 @@ def neutralize(X: np.ndarray, family: str) -> np.ndarray:
         j = FEATURE_NAMES.index(name)
         Xn[:, j] = X[:, FEATURE_NAMES.index("amount_to_balance")] if value is None else value
     return Xn
+
+
+INJECTED = ["on_call", "remote_access_app", "pasted_account", "new_device", "family_alert_24h", "coached",
+            "secrecy_requested", "urgency_pressure", "note_risky_keyword", "is_new_recipient", "recipient_flagged",
+            "recipient_account_age_days", "recipient_unique_senders_24h", "recipient_report_count"]
+
+
+def true_codes(row: pd.Series) -> set[str]:
+    """Codes backed by what the generator injected into this scam row: the scenario's expected signals that are
+    present, plus device / coaching / recipient signals. Coincidences (hour, Berka amounts) are not truth."""
+    f = {n: row[n] for n in FEATURE_NAMES}
+    feats = [s for s in by_code(row.scenario).signals if present(s, f[s])] + INJECTED
+    codes = {FEATURE_TO_CODE[n] for n in feats if n in FEATURE_TO_CODE}
+    return {c for c in codes if TRIGGERS[c](f)}
+
+
+def reason_quality(scored: pd.DataFrame) -> tuple[float, float]:
+    rows = scored[scored.scenario.isin(SCAM) & scored.level.isin(HIGH)]
+    hit = shown = wanted = 0
+    for _, r in rows.iterrows():
+        truth = true_codes(r)
+        hit += len(set(r.reason_codes) & truth)
+        shown += len(r.reason_codes)
+        wanted += min(3, len(truth))
+    return (round(hit / shown, 4) if shown else 0.0), (round(hit / wanted, 4) if wanted else 0.0)
+
+
+def amount_metrics(scored: pd.DataFrame) -> tuple[float, int]:
+    """Share of scam money in transfers stopped at >= HIGH, and that amount (VND, this eval set)."""
+    s = scored[scored.scenario.isin(SCAM)]
+    stopped = float(s.amount[s.level.isin(HIGH)].sum())
+    return (round(stopped / float(s.amount.sum()), 4) if len(s) else 0.0), int(stopped)
 
 
 def _session_signals(scored: pd.DataFrame) -> pd.Series:
@@ -125,7 +162,9 @@ def metrics(scored: pd.DataFrame) -> dict:
     y = scored.scenario.isin(SCAM).values
     hi = scored.level.isin(HIGH)
     normal = scored.scenario == "normal"
-    neg = scored.scenario.str.startswith("N")
+    hard = scored.scenario.str.startswith("N")
+    neg = hard & (scored.variant == "base")  # gate + primary on the plain hard negatives
+    risky = hard & (scored.variant == "risky")  # report only (addendum, user 29/11)
     cont = scored.score + 1e-3 * (scored.raw - scored.raw.min()) / (np.ptp(scored.raw) + 1e-9)  # tie-break
     thr = np.quantile(cont[normal], 0.99)
     a1 = scored[scored.scenario == "A1"]
@@ -145,6 +184,8 @@ def metrics(scored: pd.DataFrame) -> dict:
     caught = scored[y].assign(hi=hi[y]).groupby("session_id").hi.any()
     bucket = n_sig.reindex(caught.index).clip(upper=3).map({0: "0", 1: "1", 2: "2", 3: ">=3"})
     by_n = {k: round(float(v), 4) for k, v in caught.groupby(bucket).mean().items()}
+    awr, prevented = amount_metrics(scored)
+    r_prec, r_rec = reason_quality(scored)
     brier = float(np.mean((scored.p - y) ** 2)) if scored.p.notna().all() else None
     return {
         "pr_auc": round(float(average_precision_score(y, cont)), 4),
@@ -154,6 +195,7 @@ def metrics(scored: pd.DataFrame) -> dict:
         "fpr_high_real_berka": round(float(hi[normal].mean()), 5),
         "fpr_high_wallet_weighted": round(_wallet_fpr(scored, hi, normal), 5),
         "fpr_high_hard_negatives": {k: round(float(v), 4) for k, v in hi[neg].groupby(scored.scenario[neg]).mean().items()},
+        "fpr_high_hard_negatives_risky": {k: round(float(v), 4) for k, v in hi[risky].groupby(scored.scenario[risky]).mean().items()},
         "fpr_high_by_age": {k: round(float(v), 5) for k, v in hi[normal].groupby(scored.age_group[normal]).mean().items()},
         "b1_step_caught_median": float(np.median(first)) if first else None,
         "b1_loss_before_caught_frac": round(float(np.mean(loss)), 4) if loss else None,
@@ -162,6 +204,8 @@ def metrics(scored: pd.DataFrame) -> dict:
         "fpr_hard_negatives_mean": round(float(hi[neg].groupby(scored.scenario[neg]).mean().mean()), 4) if neg.any() else 0.0,
         "scenario_acc": round(float((top.likely == top.scenario).mean()), 4) if len(top) else 0.0,
         "recall_by_n_signals": by_n,
+        "amount_weighted_recall": awr, "loss_prevented_vnd": prevented,
+        "reason_precision": r_prec, "reason_recall": r_rec,
         "n_rows": int(len(scored)), "n_scam_sessions": int(scored[y].session_id.nunique()),
     }
 

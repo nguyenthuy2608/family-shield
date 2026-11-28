@@ -18,7 +18,7 @@ SCENES = json.loads((Path(__file__).resolve().parent.parent / "demo" / "scenes.j
 ORDER = ["LOW", "MEDIUM", "HIGH", "CRITICAL"]
 # B4 (hijacked friend): spec signals are "new + urgent"; urgency is only known after the HIGH questions,
 # so before them the textbook session has new recipient + unusual amount only (ledger Task 4).
-GOLDEN_BAR = {"B4": 0.6}
+GOLDEN_BAR = {"B4": 0.6, "B2": 0.75}  # B2: spec §8.2 "Tín hiệu yếu (ca khó)"
 
 
 @pytest.fixture(autouse=True)

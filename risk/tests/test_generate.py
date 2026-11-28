@@ -130,3 +130,58 @@ def test_wallet_like_normal_noise(berka_like, fanin):
     new = [r for r in normal.request if r["is_new_recipient"]]
     assert sum(r["pasted_account"] for r in new) / len(new) > 0.15
     assert 0.08 < sum(r["topup_last_30m"] > 0 for r in normal.request) / len(normal) < 0.25
+
+
+def test_user_history_stats_look_only_backwards(tmp_path):
+    write_mini_berka(tmp_path)
+    df = load_timelines(tmp_path, days=365).sort_values("date")
+    a1 = df[df.account_id == 1].reset_index(drop=True)  # 981002 1000, 981101 3000, 981201 2000 CZK
+    k = TARGET_MEDIAN_VND / 2500
+    assert a1.tx_count_30d.tolist() == [0, 1, 1]
+    assert a1.tx_count_7d.tolist() == [0, 0, 0]
+    assert pd.isna(a1.days_since_last_out[0]) and a1.days_since_last_out[1:].tolist() == [30, 30]
+    assert pd.isna(a1.max_amount_90d[0]) and a1.max_amount_90d[2] == 3000 * k
+    assert a1.new_recipients_30d.tolist() == [0, 1, 0]
+
+
+def test_requests_carry_user_stats_without_future(berka_like, fanin):
+    df = generate(berka_like, fanin, seed=15, demo_copies=0)
+    normal = df[df.scenario == "normal"].sort_values("at")
+    for _, g in normal.groupby("user_id"):
+        ats = [r["at"] for r in g.request]
+        for i, r in enumerate(g.request):
+            past30 = sum(1 for t in ats[:i] if (r["at"] - t).days < 30 and t.date() < r["at"].date())
+            assert r["user_tx_count_30d"] is None or r["user_tx_count_30d"] <= i
+            assert r["user_tx_count_30d"] is None or r["user_tx_count_30d"] >= past30
+        ScoreRequest(**g.request.iloc[-1])
+
+
+def test_recurring_hard_negatives_have_history(berka_like, fanin):
+    """N2 (monthly allowance) and N4 (hụi) repeat: the user's 90-day history already holds a similar amount."""
+    df = generate(berka_like, fanin, seed=16, demo_copies=0, hard_neg_frac=0.2)
+    for r in df[df.scenario.isin(["N2", "N4"])].request:
+        assert r["user_max_amount_90d"] >= 0.95 * r["amount"]
+
+
+def test_berka_household_payees_are_registered_orgs(tmp_path):
+    write_mini_berka(tmp_path)
+    df = load_timelines(tmp_path, days=365)
+    assert df[df.recipient == "AB:111"].is_org.all()  # k_symbol SIPO (household payments)
+    assert not df[df.recipient == "CD:222"].is_org.any()
+
+
+def test_hard_negative_variants_and_org_flags(berka_like, fanin):
+    df = generate(berka_like, fanin, seed=17, demo_copies=0, hard_neg_frac=0.3)
+    neg = df[df.scenario.str.startswith("N")]
+    assert set(neg.variant) == {"base", "risky"}
+    assert set(df[~df.scenario.str.startswith("N")].variant) == {"base"}
+    org = lambda code: sum(bool(r.get("recipient_is_registered_org")) for r in neg[neg.scenario == code].request) / max((neg.scenario == code).sum(), 1)
+    assert org("N1") > 0.7 and org("N6") > 0.3 and org("N2") == 0
+    scam = df[df.label == 1]
+    assert not any(r.get("recipient_is_registered_org") for r in scam[scam.scenario != "normal"].request)
+
+
+def test_recipients_have_receivers_and_passthrough(berka_like, fanin):
+    df = generate(berka_like, fanin, seed=18, demo_copies=0, scam_user_frac=0.6)
+    for r in df.request.head(300):
+        assert r.get("recipient_unique_receivers_24h", 0) >= 0 and 0 <= r.get("recipient_passthrough_ratio", 0) <= 1

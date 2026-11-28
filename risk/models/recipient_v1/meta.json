@@ -1,0 +1,20 @@
+{
+ "features": [
+  "senders",
+  "receivers",
+  "passthrough"
+ ],
+ "monotone": [
+  1,
+  0,
+  1
+ ],
+ "metrics_holdout_accounts": {
+  "rows": 1688709,
+  "positive_rate": 0.00264,
+  "pr_auc_fanin_only": 0.0122,
+  "pr_auc_serving": 0.0139,
+  "pr_auc_offline": 0.144,
+  "pr_auc_base_rate": 0.00271
+ }
+}

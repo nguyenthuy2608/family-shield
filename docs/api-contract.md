@@ -19,7 +19,7 @@ Format chung: JSON, tiền tính bằng VND (integer), thời gian ISO 8601.
 // response
 { "score": 91, "level": "CRITICAL",
   "reason_codes": ["MULE_PATTERN", "ON_CALL_DURING_TRANSFER", "HIGH_AMOUNT_RATIO"],
-  "engine": "model", "model_version": "v1",
+  "engine": "model", "model_version": "v2",
   "contributions": { "MULE_PATTERN": 1.8, "ON_CALL_DURING_TRANSFER": 1.2, "HIGH_AMOUNT_RATIO": 0.9 },
   "likely_scenario": { "code": "A1", "name": "Giả danh công an", "match": "high" } }
 ```
@@ -27,6 +27,20 @@ Format chung: JSON, tiền tính bằng VND (integer), thời gian ISO 8601.
 - `topup_last_30m`: tổng tiền nạp vào ví trong 30 phút trước `at`.
 - `coaching`: kết quả AI hỏi lại (gửi lại `/score` sau khi người dùng trả lời ở mức HIGH).
 - `engine = "rules"` khi model không nạp được; hành vi phía `api/` giữ nguyên.
+- `model_version`: hiện là `"v2"` (`risk/models/v2/`).
+
+**Trường tuỳ chọn thêm ở v2 (29/11)** – thiếu thì `risk/` coi là "không biết" và dùng giá trị trung tính / suy từ `user_median_amount`:
+
+| Trường | Kiểu | Ý nghĩa (`api/` tính từ dữ liệu của chính ví, trước thời điểm `at`) |
+|---|---|---|
+| `recipient_is_registered_org` | bool | Người nhận là trường học / merchant / tổ chức đã đăng ký với ví (giảm rủi ro) |
+| `user_tx_count_7d`, `user_tx_count_30d` | int | Số lệnh chuyển đi của người dùng trong 7 / 30 ngày trước |
+| `user_amount_p90_90d`, `user_max_amount_90d` | int (VND) | Phân vị 90 và mức lớn nhất của lệnh chuyển đi trong 90 ngày trước |
+| `user_usual_hours` | [int, int] | Khoảng giờ người dùng hay chuyển, ví dụ `[8, 22]` (cho phép vắt qua nửa đêm, `[20, 2]`) |
+| `days_since_last_out` | int | Số ngày kể từ lệnh chuyển đi gần nhất |
+| `user_new_recipients_30d` | int | Số người nhận mới trong 30 ngày trước |
+
+Demo: gửi các trường này cho từng persona (giá trị mẫu trong `risk/demo/scenes.json` → `personas`). Không gửi thì bước 500k của cảnh 2 có thể lên HIGH vì `risk/` không biết mức chuyển quen của người dùng.
 
 | `level` | Score | Hệ thống làm gì (logic ở `api/`) |
 |---|---|---|

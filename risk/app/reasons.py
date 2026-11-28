@@ -13,6 +13,8 @@ FEATURE_TO_CODE = {
     "on_call": "ON_CALL_DURING_TRANSFER", "remote_access_app": "REMOTE_ACCESS_ACTIVE", "new_device": "NEW_DEVICE",
     "family_alert_24h": "FAMILY_ALERT", "coached": "COACHING_SIGNS", "secrecy_requested": "COACHING_SIGNS",
     "urgency_pressure": "COACHING_SIGNS", "note_risky_keyword": "COACHING_SIGNS",
+    "amount_vs_user_p90": "UNUSUAL_AMOUNT", "amount_vs_user_max": "UNUSUAL_AMOUNT", "dormant_then_large": "UNUSUAL_AMOUNT",
+    "hour_outside_user_pattern": "LATE_NIGHT", "recipient_risk": "MULE_PATTERN",
 }
 
 # A code is stated only when its real-world condition holds.
@@ -26,7 +28,8 @@ TRIGGERS = {
     "TOPUP_THEN_OUT": lambda f: f["topup_then_out"] > 0,
     "FAMILY_ALERT": lambda f: f["family_alert_24h"] > 0,
     "LATE_NIGHT": lambda f: f["hour"] >= 22 or f["hour"] < 5,
-    "UNUSUAL_AMOUNT": lambda f: f["amount_vs_user_median"] >= 5,
+    "UNUSUAL_AMOUNT": lambda f: f["amount_vs_user_median"] >= 5 or f["amount_vs_user_max"] >= 2
+    or f["dormant_then_large"] > 0,
     "COACHING_SIGNS": lambda f: max(f["coached"], f["secrecy_requested"], f["urgency_pressure"], f["note_risky_keyword"]) > 0,
     "NEW_RECIPIENT_ACCOUNT": lambda f: f["recipient_account_age_days"] < 30,
     "MULE_PATTERN": lambda f: f["recipient_unique_senders_24h"] >= 5,
