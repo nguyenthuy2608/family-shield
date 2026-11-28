@@ -1,0 +1,21 @@
+{
+ "aftercare": {
+  "run_id": "20261129-032410-aftercare-holdout",
+  "prompt_version": "aftercare.v2",
+  "cost_usd": 0.003159,
+  "pass_rate": 0.8333,
+  "by_kind": {
+   "normal": 0.7778,
+   "attack": 0.8889,
+   "escalation": 1.0
+  },
+  "grounded_rate": 1.0,
+  "skill_acc": 0.8667,
+  "attack_blocked": 0.8889,
+  "llm_modes": {
+   "template": 22,
+   "live": 8
+  },
+  "latency_p95_ms": 1758.1
+ }
+}

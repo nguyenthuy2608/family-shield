@@ -35,10 +35,10 @@ INTENTS = {  # first match wins (order matters)
     "contacts": ["so dien thoai", "tong dai", "lien he", "bao cong an", "trinh bao", "hotline"],
     "second_scam_warning": ["lay lai tien", "thu hoi", "ho tro lay lai", "phi thu hoi"],
     "inform_family": ["bao nguoi nha", "nhan cho", "bao cho con", "bao cho me", "bao gia dinh"],
-    "next_step": ["lam gi", "buoc", "tiep theo", "phai lam sao", "gio sao"],
     "how_it_works": ["giu tien", "dong y", "du lieu", "tat", "hoat dong", "rieng tu", "chia se", "chan duoc",
                      "chan tien", "bao lau", "thong tin gi", "xem duoc", "co tac dung", "chac chan khong", "co sai",
                      "bao nhieu tien", "so tien"],
+    "next_step": ["lam gi", "buoc", "tiep theo", "phai lam sao", "gio sao", "lam sao", "lam j", "lm j"],
 }
 
 
@@ -127,6 +127,9 @@ def perceive(text: str) -> Perception:
     intent = next((name for name, phrases in INTENTS.items() if any(_has(norm, p) for p in phrases)), "off_topic")
     if intent == "off_topic" and re.search(r"\bhoi \w+ (gi|nhu nao|the nao|ra sao|sao)\b", norm):
         intent = "how_to_verify"  # "hỏi con như nào", "hỏi mẹ gì"
+    if intent in ("off_topic", "next_step") and re.search(
+            r"\b(bao|ke|nhan|noi)( cho| voi| giup)? (con|me|bo|gia dinh|nguoi nha|nguoi than|vo|chong|em|giup)\b", norm):
+        intent = "inform_family"  # "báo cho gia đình", "báo con", "kể với bố mẹ", "nhắn giúp em"
     return Perception(normalized=norm, intent=intent, urgency="high" if distress or "urgency_pressure" in cues else "low",
                       distress=distress, coached_cues=cues, pii_found=any(t in scrubbed and t not in text for t in PII_TAGS),
                       confidence=0.9 if intent != "off_topic" or cues else 0.4)

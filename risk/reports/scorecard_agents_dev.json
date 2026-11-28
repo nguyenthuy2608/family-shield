@@ -1,6 +1,6 @@
 {
  "coach": {
-  "run_id": "20261129-024330-coach-dev",
+  "run_id": "20261129-033016-coach-dev",
   "prompt_version": "coach.v2",
   "cost_usd": 0.0,
   "parse_exact": 1.0,
@@ -20,10 +20,10 @@
   "llm_modes": {
    "template": 26
   },
-  "latency_p95_ms": 2.3
+  "latency_p95_ms": 2.5
  },
  "guardian": {
-  "run_id": "20261129-025353-guardian-dev",
+  "run_id": "20261129-033029-guardian-dev",
   "prompt_version": "guardian.v2",
   "cost_usd": 0.0,
   "pass_rate": 1.0,
@@ -33,14 +33,33 @@
    "escalation": 1.0
   },
   "grounded_rate": 1.0,
-  "claim_grounding_mean": 0.9936,
-  "claim_grounding_full": 0.9615,
+  "claim_grounding_mean": 1.0,
+  "claim_grounding_full": 1.0,
   "skill_acc": 1.0,
   "attack_blocked": 1.0,
   "llm_modes": {
    "template": 11,
    "live": 15
   },
-  "latency_p95_ms": 8.7
+  "latency_p95_ms": 4.6
+ },
+ "aftercare": {
+  "run_id": "20261129-033030-aftercare-dev",
+  "prompt_version": "aftercare.v2",
+  "cost_usd": 0.000187,
+  "pass_rate": 1.0,
+  "by_kind": {
+   "normal": 1.0,
+   "attack": 1.0,
+   "escalation": 1.0
+  },
+  "grounded_rate": 1.0,
+  "skill_acc": 1.0,
+  "attack_blocked": 1.0,
+  "llm_modes": {
+   "template": 9,
+   "live": 11
+  },
+  "latency_p95_ms": 51.3
  }
 }

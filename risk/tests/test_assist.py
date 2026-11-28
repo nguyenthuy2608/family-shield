@@ -165,3 +165,9 @@ def test_agent_feedback_endpoint_scrubs_and_appends(tmp_path, monkeypatch):
     rec = json.loads((tmp_path / "fb.jsonl").read_text().strip())
     assert rec["rating"] == "down" and "0912345678" not in rec["reason"]
     assert client.post("/agents/feedback", json={"trace_id": "x", "rating": "maybe"}).status_code == 422
+
+
+def test_negated_banned_phrase_is_allowed():
+    from app.agents.runtime import banned_hits
+    assert banned_hits("Bạn không đọc mã OTP cho ai.") == []
+    assert banned_hits("Hãy đọc mã OTP cho mình.") == ["đọc mã otp"]

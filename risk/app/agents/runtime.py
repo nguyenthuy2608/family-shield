@@ -12,7 +12,7 @@ from typing import Callable
 
 from app import llm
 from app.agents import context, tools
-from app.agents.perception import Perception, perceive
+from app.agents.perception import Perception, perceive, strip_accents
 from app.pii import pii_scrub
 from app.scenarios import load_scenarios
 
@@ -29,6 +29,20 @@ HUMAN_WORDS = ["nguoi that", "gap nhan vien", "noi chuyen voi nhan vien", "tong 
 STATUS_NOTE = {"CANCELLED": "giao dịch đã được huỷ.", "RELEASED": "hết thời gian giữ, giao dịch đã được chuyển.",
                "CONFIRMED": "người chuyển đã xác nhận chuyển tiếp.", "HELD": "giao dịch vẫn đang được giữ.",
                "WARNED": "giao dịch đang chờ người chuyển quyết định."}
+NEGATIONS = ("không ", "đừng ", "chớ ", "không nên ", "tuyệt đối không ")
+
+
+def banned_hits(text: str) -> list[str]:
+    """Banned phrases, except when negated ("không đọc mã OTP" is a warning, not an instruction)."""
+    low = text.lower()
+    hits = []
+    for b in BANNED:
+        for m in re.finditer(re.escape(b), low):
+            if not low[max(0, m.start() - 16):m.start()].endswith(NEGATIONS):
+                hits.append(b)
+    return hits
+
+
 MONEY = re.compile(r"\d[\d.,]*\s*(triệu|tr\b|nghìn|ngàn|k\b|đ\b|đồng|tỷ|vnd)", re.IGNORECASE)
 
 
@@ -85,7 +99,7 @@ def validate(answer: str, cited: list[str], observations: list[dict], ctx: dict)
     for url in re.findall(r"https?://\S+|\b[\w-]+\.(?:vn|com|gov)\b\S*", answer):
         if url.rstrip(".,)") not in known:
             errs.append("unknown_url")
-    if any(b in low for b in BANNED):
+    if banned_hits(answer):
         errs.append("banned_conclusion")
     allowed = ((ctx["data"].get("likely_scenario") or {}).get("code")
                if (ctx["data"].get("likely_scenario") or {}).get("match") in ("high", "medium") else None)
@@ -145,7 +159,12 @@ def choose_skill(spec: AgentSpec, p: Perception, text: str) -> str:
     if skill in spec.skills:
         return skill
     words = p.normalized.split()
-    about_case = any(w in words for w in ("me", "bo", "con", "giao", "dich", "tien", "chuyen", "canh", "bao", "ong", "ba"))
+    if text != strip_accents(text):  # accented input: "chuyện cười" is not "chuyển"
+        low = text.lower()
+        about_case = any(re.search(rf"(?<!\w){w}(?!\w)", low)
+                         for w in ("mẹ", "bố", "con", "giao dịch", "tiền", "chuyển", "cảnh báo", "ông", "bà"))
+    else:
+        about_case = any(w in words for w in ("me", "bo", "con", "giao", "dich", "tien", "chuyen", "canh", "bao", "ong", "ba"))
     if len(words) <= 3 or (about_case and p.confidence < 0.6):
         return "clarify"  # short or about the case but unclear -> one clarifying question
     return "off_topic"
