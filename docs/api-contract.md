@@ -25,6 +25,7 @@ Format chung: JSON, tiền tính bằng VND (integer), thời gian ISO 8601.
   "counterfactuals": ["Nếu tự nhập số tài khoản thay vì dán từ tin nhắn, rủi ro còn CRITICAL (87 điểm).", "Nếu không đang nghe điện thoại, rủi ro còn CRITICAL (89 điểm)."] }
 ```
 - `counterfactuals` (Task 19, chỉ khi HIGH/CRITICAL, tối đa 2 câu, có thể `null`): tắt từng tín hiệu người dùng tự đổi được (đang gọi, app điều khiển từ xa, dán STK) rồi chấm lại; điểm phản thực tế không bao giờ cao hơn điểm gốc. `api/` chuyển vào `ctx.data.counterfactuals` cho trợ lý.
+- Mọi thời gian được đọc theo giờ Việt Nam: không có múi giờ → coi là +07:00; có múi giờ (vd `Z`) → đổi về +07:00.
 - `recent_to_recipient`: các giao dịch giữa người dùng và **cùng người nhận** trong 24h trước `at` (`out` = người dùng chuyển đi, `in` = người nhận chuyển tới).
 - `topup_last_30m`: tổng tiền nạp vào ví trong 30 phút trước `at`.
 - `coaching`: kết quả AI hỏi lại (gửi lại `/score` sau khi người dùng trả lời ở mức HIGH).
@@ -36,6 +37,9 @@ Format chung: JSON, tiền tính bằng VND (integer), thời gian ISO 8601.
 | Trường | Kiểu | Ý nghĩa (`api/` tính từ dữ liệu của chính ví, trước thời điểm `at`) |
 |---|---|---|
 | `recipient_is_registered_org` | bool | Người nhận là trường học / merchant / tổ chức đã đăng ký với ví (giảm rủi ro) |
+| `recipient_under_review` | bool | Kết quả `/blacklist/check` có `under_review` (đang xác minh): tính như 1 báo cáo, không bật sàn |
+| `recipient_unique_receivers_24h` | int | Số tài khoản khác nhau mà **người nhận** đã chuyển tiền đi trong 24h (Task 18) |
+| `recipient_passthrough_ratio` | float 0–1 | Tỷ lệ tiền người nhận đã chuyển đi trên tiền nhận vào trong 24h (Task 18); thiếu → 0 (model rủi ro người nhận gần như không đóng góp) |
 | `user_tx_count_7d`, `user_tx_count_30d` | int | Số lệnh chuyển đi của người dùng trong 7 / 30 ngày trước |
 | `user_amount_p90_90d`, `user_max_amount_90d` | int (VND) | Phân vị 90 và mức lớn nhất của lệnh chuyển đi trong 90 ngày trước |
 | `user_usual_hours` | [int, int] | Khoảng giờ người dùng hay chuyển, ví dụ `[8, 22]` (cho phép vắt qua nửa đêm, `[20, 2]`) |
@@ -63,15 +67,20 @@ Request `{ "answers": [ { "question_id", "button": "yes|no|none", "text"?: "..."
 ### `POST /assist/brief`, `POST /assist/chat` (người thân; ngữ cảnh ký)
 Body chung `{ "ctx": {case_id, role: "guardian", ctx_version, exp, data}, "sig": HMAC-SHA256(AGENT_CONTEXT_SECRET, canonical_json(ctx)) }` – `canonical_json` = JSON sort keys, separators `(",", ":")`, `ensure_ascii=False`. `exp` = unix time, khuyến nghị +15 phút. Sai/hết hạn → **401**.
 - `data` (đã lọc theo đồng ý ở `api/`): `level, score, reason_codes, likely_scenario {code, match}, relation` ("mẹ của bạn"), `status` (HELD|WARNED|CANCELLED|RELEASED|CONFIRMED), tuỳ chọn `amount` (chỉ khi được đồng ý), `recipient_masked`, `recipient_summary {account_age, report_count}`, `hold_until`, `counterfactuals`, `blacklist_source`.
-- `brief` → `{ why, scenario_card {code, name, signs, advice, sources} | null, call_script [3], cited, llm_mode, disclaimer, chat_enabled }`.
+- `brief` → `{ why, scenario_card {code, name, signs, advice, sources} | null, call_script [3], what_if [≤ 2 câu phản thực tế từ `data.counterfactuals`], cited, llm_mode, disclaimer, chat_enabled }`.
 - `chat` thêm `question`, `history: [ {role: "user|assistant", text, ctx_version} ]` (≤ các lượt của ca này) → `{ answer, cited, suggested_actions, skill, prompt_version, model, llm_mode, escalated, knowledge_version, trace_id, disclaimer (lượt đầu) }`.
 - Rate limit theo người/ca do `api/` áp (đề xuất 20 câu hỏi/ca/giờ); `risk/` có `LLM_DAILY_CAP`.
 
 ### `POST /blacklist/check` (Task 15)
-`api/` chuẩn hoá định danh người nhận (STK → `<MÃ NH>:<số>`, ví/SĐT → `+84…`), băm `SHA-256` rồi mã base64url không padding, gửi `{ "identifiers": ["<hash>", ...] }` (≤ 20). Response `{ "flagged": bool, "under_review": bool, "matches": [ {kind, source, source_url, status: "scam"|"verifying", listed_at} ] }`.
+`api/` chuẩn hoá định danh người nhận (STK → `<MÃ NH>:<số>`, ví/SĐT → `+84…`), băm `HMAC-SHA256(PII_SALT, định danh)` (spec §10; cùng `PII_SALT` ở `api/` và `risk/`) rồi mã base64url không padding, gửi `{ "identifiers": ["<hash>", ...] }` (≤ 20). Response `{ "flagged": bool, "under_review": bool, "matches": [ {kind, source, source_url, status: "scam"|"verifying", listed_at} ] }`.
 - `flagged` → gửi `recipient_flagged: true` vào `/score` (sàn ≥ 80); `under_review` → `recipient_under_review: true` (tính như 1 báo cáo, mã `REPORTED_RECIPIENT`, không bật sàn).
 - Nguồn hiển thị: `/explain` nhận thêm `blacklist_source` (vd `matches[0].source`) → câu "Tài khoản nhận nằm trong danh sách cảnh báo (nguồn: …)"; ngữ cảnh trợ lý nhận `data.blacklist_source {source, status}`.
-- Danh sách chỉ lưu hash (`risk/data/blacklist.yaml`); mục demo có `source: demo`.
+- Danh sách chỉ lưu hash (`risk/data/blacklist.yaml`, đổi được bằng `BLACKLIST_PATH`); mục demo có `source: demo` và được băm bằng salt demo công khai `family-shield-demo-salt` (dùng khi chưa đặt `PII_SALT`) — production đặt `PII_SALT` bí mật và tạo danh sách riêng bằng `data/blacklist_add.py`.
+
+### `POST /aftercare/plan`, `POST /aftercare/chat` (Task 17 – sau khi đã chuyển; ngữ cảnh ký như `/assist/*`)
+`ctx.role` = `"protected"` (người đã chuyển) hoặc `"guardian"`; `ctx.data`: `amount` (nếu được đồng ý), `minutes_since` (số phút kể từ khi chuyển), `likely_scenario {code, match}`, `relation`, `status` ("TRANSFERRED"), `reason_codes`.
+- `plan` → `{ steps: [ {order, id, action, why, deadline_hint, contact? {name, phone, note}, source_url} ], share_with_guardians, escalated, llm_mode, disclaimer }`. < 30 phút → bước đầu là liên hệ ví; X1 → nhà trường + công an trước; ≥ 50 triệu hoặc X1 → `escalated`.
+- `chat` (thêm `question`, `history`) → giống `/assist/chat`; chỉ đọc số liên hệ có trong `risk/data/aftercare.yaml` (đã xác minh nguồn), tin nhắn cho người thân chỉ là bản nháp.
 
 ### `POST /protection/suggest` (Task 16)
 Request `{ "member": {age_group: "45+|23-44|18-22", role}, "history_stats": {median_amount, transfers_per_month?, recurring_recipients?, new_recipients_per_month?}, "recent_history"?: [ScoreRequest, ...] (≤ 200, lịch sử chuyển của chính người đó) }` → `{ hold_minutes, auto_notify_level: "HIGH"|"CRITICAL", notify_min_amount, chain_alert, reasons: [...], expected_false_alerts_per_month, message, llm_mode }`. Luật nền theo nhóm tuổi; có `recent_history` thì chấm lại lịch sử bằng model và chèn thử phiên lừa để chọn cài đặt (≤ 1 báo nhầm/tháng, giữ ≥ 95% recall). Chỉ là **gợi ý**; người được bảo vệ chọn và đồng ý.

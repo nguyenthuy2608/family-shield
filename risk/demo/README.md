@@ -65,8 +65,9 @@ curl -s localhost:8001/agents/feedback -H 'content-type: application/json' -d '{
 ## `/blacklist/check` (danh sách cảnh báo, chỉ lưu hash)
 Định danh **giả** dùng cho seed demo (đã có trong `data/blacklist.yaml`): `DEMOBANK:999000111`, `DEMOBANK:999000222` (scam), `DEMOBANK:999000333` (verifying), SĐT `+84900000999` (scam).
 ```python
-import base64, hashlib
-h = base64.urlsafe_b64encode(hashlib.sha256("DEMOBANK:999000111".encode()).digest()).rstrip(b"=").decode()
+import base64, hashlib, hmac
+salt = b"family-shield-demo-salt"  # = PII_SALT của bản demo (salt công khai, chỉ cho định danh giả)
+h = base64.urlsafe_b64encode(hmac.new(salt, b"DEMOBANK:999000111", hashlib.sha256).digest()).rstrip(b"=").decode()
 ```
 ```bash
 curl -s localhost:8001/blacklist/check -H 'content-type: application/json' -d "{\"identifiers\": [\"$H\"]}"
@@ -82,3 +83,12 @@ curl -s localhost:8001/protection/suggest -H 'content-type: application/json' \
 #     "reasons": ["Nhóm tuổi 45+: tự báo người thân ở mức CRITICAL, giữ 15 phút."], "expected_false_alerts_per_month": 0.0, ...}
 ```
 Gửi thêm `recent_history` (các request `/score` gần đây của người đó) để model cá nhân hoá ngưỡng.
+
+## `/aftercare/plan`, `/aftercare/chat` (sau khi đã chuyển)
+Ngữ cảnh ký như `/assist/*`, `data` có `minutes_since`, `amount`, `likely_scenario`, `status: "TRANSFERRED"`.
+```bash
+curl -s localhost:8001/aftercare/plan -H 'content-type: application/json' -d '{"ctx": {...}, "sig": "..."}'
+# -> {"steps": [{"order": 1, "id": "contact_wallet", "action": "Gọi ngay tổng đài MoMo ...",
+#     "contact": {"name": "Tổng đài MoMo", "phone": "1900 5454 41"}, "source_url": "https://www.momo.vn/..."}, ...],
+#     "share_with_guardians": false, "escalated": false}
+```

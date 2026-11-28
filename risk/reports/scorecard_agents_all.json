@@ -1,0 +1,14 @@
+{
+ "perception": {
+  "run_id": "20261129-033017-perception-all",
+  "prompt_version": "rules",
+  "cost_usd": 0.0,
+  "all_fields": 0.9667,
+  "intent_acc": 0.9667,
+  "urgency_acc": 1.0,
+  "distress_acc": 1.0,
+  "cues_acc": 1.0,
+  "pii_acc": 1.0,
+  "gate_0.90": true
+ }
+}

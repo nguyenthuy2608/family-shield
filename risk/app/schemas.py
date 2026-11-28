@@ -1,13 +1,22 @@
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+VN = timezone(timedelta(hours=7))
+
+
+def to_vn(v: datetime) -> datetime:
+    """All times in Vietnam time: naive -> assumed +07:00, aware (e.g. UTC 'Z') -> converted (final review #5)."""
+    return v.replace(tzinfo=VN) if v.tzinfo is None else v.astimezone(VN)
 
 
 class RecentTx(BaseModel):
     amount: int = Field(ge=0)
     at: datetime
     direction: Literal["out", "in"]
+
+    _vn = field_validator("at")(lambda cls, v: to_vn(v))
 
 
 class Coaching(BaseModel):
@@ -49,6 +58,8 @@ class ScoreRequest(BaseModel):
     user_usual_hours: list[int] | None = Field(default=None, min_length=2, max_length=2)  # [from_hour, to_hour]
     days_since_last_out: int | None = Field(default=None, ge=0)
     user_new_recipients_30d: int | None = Field(default=None, ge=0)
+
+    _vn = field_validator("at")(lambda cls, v: to_vn(v))
 
 
 class LikelyScenario(BaseModel):

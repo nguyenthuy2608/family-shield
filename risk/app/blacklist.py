@@ -2,17 +2,22 @@
 
 No public bulk list exists (NCSC tinnhiemmang.vn is per-lookup, SIMO is not public); nothing is scraped. Entries come
 from official announcements entered by hand (data/blacklist_add.py) or are demo entries (source: demo).
-Hash = SHA-256 of the normalised identifier, base64url without padding (hex would contain long digit runs).
+Hash = HMAC-SHA256(PII_SALT, normalised identifier), base64url without padding (spec §10: api -> risk sends keyed
+hashes; plain SHA-256 of a phone number is brute-forceable). Without PII_SALT the public DEMO_SALT is used: it only
+protects the fake demo identifiers committed in data/blacklist.yaml; production sets PII_SALT and builds its own list.
 """
 import base64
 import hashlib
+import hmac
+import os
 import re
 from datetime import date
 from pathlib import Path
 
 import yaml
 
-BLACKLIST_PATH = Path(__file__).resolve().parent.parent / "data" / "blacklist.yaml"
+BLACKLIST_PATH = Path(os.environ.get("BLACKLIST_PATH", Path(__file__).resolve().parent.parent / "data" / "blacklist.yaml"))
+DEMO_SALT = "family-shield-demo-salt"  # public on purpose: demo identifiers only
 
 
 def normalize(raw: str, kind: str) -> str:
@@ -31,7 +36,8 @@ def normalize(raw: str, kind: str) -> str:
 
 
 def hash_id(normalized: str) -> str:
-    return base64.urlsafe_b64encode(hashlib.sha256(normalized.encode()).digest()).rstrip(b"=").decode()
+    key = (os.environ.get("PII_SALT") or DEMO_SALT).encode()
+    return base64.urlsafe_b64encode(hmac.new(key, normalized.encode(), hashlib.sha256).digest()).rstrip(b"=").decode()
 
 
 def _load(path: Path) -> list[dict]:

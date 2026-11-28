@@ -1,8 +1,8 @@
 {
  "n": 1000,
- "p50_ms": 9.89,
- "p95_ms": 16.88,
- "max_ms": 134.0,
+ "p50_ms": 10.55,
+ "p95_ms": 18.25,
+ "max_ms": 142.93,
  "engine": "model",
  "measured": "2026-11-29",
  "how": "in-process FastAPI TestClient, single thread, includes JSON (de)serialisation"

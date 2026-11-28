@@ -61,10 +61,13 @@ def top_reasons(contrib: dict[str, float], f: dict[str, float], k: int = MAX_COD
 
 
 def apply_floors(f: dict[str, float], score: int, codes: list[str]) -> tuple[int, list[str]]:
-    others = [c for c in codes if c != "COACHING_SIGNS"]
+    # "≥ 1 other reason code" = another code whose condition holds, not one that survived the display filter:
+    # otherwise a stronger coaching answer could crowd the others out and remove the floor (final review #1)
+    others = [c for c, cond in TRIGGERS.items() if c != "COACHING_SIGNS" and cond(f)]
     floors = [
         (f["recipient_flagged"] > 0, 80, "FLAGGED_RECIPIENT"),
-        (f["coached"] > 0 and bool(others), 80, "COACHING_SIGNS"),
+        # secrecy ("dặn không được kể với người nhà") counts like coached: the model gives it ~0 gain (final review #3)
+        ((f["coached"] > 0 or f["secrecy_requested"] > 0) and bool(others), 80, "COACHING_SIGNS"),
         (f["recipient_report_count"] >= 3, 60, "REPORTED_RECIPIENT"),
         (f["recipient_account_age_days"] < 7 and f["recipient_unique_senders_24h"] >= 5, 80, "MULE_PATTERN"),
     ]

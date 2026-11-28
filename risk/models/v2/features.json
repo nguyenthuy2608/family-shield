@@ -37,7 +37,7 @@
  ],
  "monotone": {
   "amount_to_balance": 1,
-  "log_amount": 0,
+  "log_amount": 1,
   "amount_vs_user_median": 1,
   "is_new_recipient": 1,
   "recipient_flagged": 1,

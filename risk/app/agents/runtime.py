@@ -13,7 +13,7 @@ from typing import Callable
 from app import llm
 from app.agents import context, tools
 from app.agents.perception import Perception, perceive, strip_accents
-from app.pii import pii_scrub
+from app.pii import _URL, pii_scrub
 from app.scenarios import load_scenarios
 
 PROMPTS = Path(__file__).resolve().parent / "prompts"
@@ -32,18 +32,31 @@ STATUS_NOTE = {"CANCELLED": "giao dịch đã được huỷ.", "RELEASED": "h�
 NEGATIONS = ("không ", "đừng ", "chớ ", "không nên ", "tuyệt đối không ")
 
 
+def _hedged(text: str, start: int) -> bool:
+    """A negation / hedge earlier in the same sentence, within 25 characters. Accented text is checked with
+    accents (so "đúng" is not "đừng"); unaccented text only with unambiguous words."""
+    words = HEDGES if text != strip_accents(text) else HEDGES_PLAIN
+    return re.search(rf"(?<!\w)(?:{'|'.join(words)})(?!\w)[^.!?]{{0,25}}$", text[:start]) is not None
+
+
+def _find(text: str, phrase: str):
+    """Occurrences of an unaccented phrase in text, positions valid in the original (same length after stripping)."""
+    return re.finditer(rf"(?<!\w){re.escape(phrase)}(?!\w)", strip_accents(text))
+
+
 def banned_hits(text: str) -> list[str]:
-    """Banned phrases, except when negated ("không đọc mã OTP" is a warning, not an instruction)."""
+    """Banned phrases, except when negated ("không đọc mã OTP", "đừng nghĩ là giao dịch an toàn" are warnings)."""
     low = text.lower()
-    hits = []
-    for b in BANNED:
-        for m in re.finditer(re.escape(b), low):
-            if not low[max(0, m.start() - 16):m.start()].endswith(NEGATIONS):
-                hits.append(b)
-    return hits
+    return [b for b in BANNED for m in _find(low, strip_accents(b)) if not _hedged(low, m.start())]
 
 
-MONEY = re.compile(r"\d[\d.,]*\s*(triệu|tr\b|nghìn|ngàn|k\b|đ\b|đồng|tỷ|vnd)", re.IGNORECASE)
+MONEY = re.compile(r"\d[\d.,]*\s*(triệu|tr\b|nghìn|ngàn|k\b|đ\b|đồng|tỷ|vnd|vnđ|củ)", re.IGNORECASE)
+MONEY_WORDS = re.compile(r"(?<!\w)(một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|trăm|vài|mấy)\s+(triệu|nghìn|ngàn|tỷ|trăm nghìn)"
+                         r"(?!\w)", re.IGNORECASE)
+# "safe" conclusions in unaccented form; allowed only right after a negation / hedge (final review #4)
+SAFE_CLAIMS = ["an toan", "yen tam", "khong phai lua", "khong lua dao", "dang tin cay", "hop phap"]
+HEDGES = ("không", "chưa", "đừng", "chớ", "chưa thể", "không nên", "chưa chắc", "không thể")
+HEDGES_PLAIN = ("khong", "chua", "khong nen", "chua chac", "khong the")  # no "dung": đừng/đúng collide unaccented
 
 
 @dataclass
@@ -91,22 +104,25 @@ def validate(answer: str, cited: list[str], observations: list[dict], ctx: dict)
     if not cited or not set(cited) <= ids:
         errs.append("ungrounded_citation")
     known = json.dumps([o["data"] for o in observations], ensure_ascii=False)
-    known_digits = {re.sub(r"\D", "", m) for m in re.findall(r"\d[\d\s.\-]{4,}\d", known)}
-    for run_ in re.findall(r"\d[\d\s.\-]{6,}\d", answer):  # any phone/account-like number must come from knowledge
-        d = re.sub(r"\D", "", run_)
-        if len(d) >= 8 and d not in known_digits:
-            errs.append("unknown_number")
-    for url in re.findall(r"https?://\S+|\b[\w-]+\.(?:vn|com|gov)\b\S*", answer):
-        if url.rstrip(".,)") not in known:
-            errs.append("unknown_url")
-    if banned_hits(answer):
+    known_digits = {re.sub(r"\D", "", m) for m in re.findall(r"\d(?:[^\w]{0,3}\d){3,}", known)}
+    # digits separated only by punctuation/spaces ("(090) 1234567") count as one number; >= 7 digits must be known
+    runs = {re.sub(r"\D", "", m) for m in re.findall(r"\d(?:[^\w]{0,3}\d){6,}", answer)}
+    if any(d not in known_digits for d in runs):
+        errs.append("unknown_number")
+    known_urls = {u.rstrip(".,)").lower() for u in _URL.findall(known)}
+    if any(u.rstrip(".,)").lower() not in known_urls for u in _URL.findall(answer)):
+        errs.append("unknown_url")
+    unhedged = any(not _hedged(low, m.start()) for c in SAFE_CLAIMS for m in _find(low, c))
+    if banned_hits(answer) or unhedged:
         errs.append("banned_conclusion")
     allowed = ((ctx["data"].get("likely_scenario") or {}).get("code")
                if (ctx["data"].get("likely_scenario") or {}).get("match") in ("high", "medium") else None)
     if any(re.search(rf"(?<!\w){re.escape(w)}(?!\w)", low if not w.isupper() else answer) for w in _scenario_words(allowed)):
         errs.append("other_scenario")
-    if ctx["data"].get("amount") is None and MONEY.search(answer):
-        errs.append("amount_not_consented")
+    if ctx["data"].get("amount") is None:
+        big = [re.sub(r"\D", "", m) for m in re.findall(r"\d(?:[.,\s]?\d){3,}", answer)]
+        if MONEY.search(answer) or MONEY_WORDS.search(answer) or any(d not in known_digits for d in big):
+            errs.append("amount_not_consented")
     if re.search(r"\b(alert|call_script|counterfactuals|blacklist)\b|\b(faq|scenario):|\b[ABX][1-4]\b", answer):
         errs.append("id_leak")
     return errs

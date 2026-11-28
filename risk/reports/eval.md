@@ -2,42 +2,42 @@
 
 Đo trên **giao dịch ngân hàng thật (Berka) + kịch bản lừa đảo từ vụ có thật (dữ liệu bán thật)**; bộ ca thật 25 vụ từ báo chí là kiểm chứng ngoài. Không có nhãn MoMo thật.
 
-Tập báo cáo: **holdout** · run `20261129-025345-final-holdout` · model `v2`.
+Tập báo cáo: **holdout** · run `20261129-041148-post-review-holdout` · model `v2`.
 
 ## Cổng
 
 | Cổng | Ngưỡng | Kết quả |
 |---|---|---|
 | a1_recall | >= 0.90 | 100.0% ✅ |
-| fpr | FPR >= HIGH on real Berka <= 1% | 0.25% ✅ |
-| latency | p95 /score < 100 ms | 16.88 ms ✅ |
-| hard_negatives | each N1–N6 (base cases) <= 20% | N1 0%, N2 0%, N3 7%, N4 0%, N5 0%, N6 12% ✅ |
+| fpr | FPR >= HIGH on real Berka <= 1% | 0.53% ✅ |
+| latency | p95 /score < 100 ms | 18.25 ms ✅ |
+| hard_negatives | each N1–N6 (base cases) <= 20% | N1 0%, N2 0%, N3 18%, N4 0%, N5 0%, N6 12% ✅ |
 
 ## Chỉ số chính
 
 | Chỉ số | Giá trị | Ghi chú |
 |---|---|---|
-| primary (công thức v2) | 0.8548 | 0.25·LOSO họ + 0.20·case thích nghi + 0.20·FPR + 0.20·ca dễ nhầm + 0.10·kịch bản + 0.05·PR-AUC |
-| PR-AUC | 0.9783 | tỷ lệ lừa trong tập train 25% người dùng (precision phụ thuộc tỷ lệ này) |
-| Recall @ 1% cảnh báo | 98.4% | theo dòng |
-| FPR ≥ HIGH, Berka thật | 0.25% | quy đổi tỷ lệ người nhận mới kiểu ví: 0.38% |
-| FPR ca dễ nhầm (gốc, TB) | 3.1% | có tín hiệu rủi ro: {"N1": 0.2414, "N2": 0.0, "N3": 0.3077, "N4": 0.0, "N5": 0.1765, "N6": 0.0} |
-| LOSO theo họ tín hiệu | 89.3% | {"device": 0.8397, "chain": 0.9466, "recipient": 0.8855, "family": 0.9008} |
-| LOSO theo kịch bản | 91.7% | {"A1": 0.96, "A2": 0.8, "A3": 0.8667, "A4": 0.9333, "B1": 1.0, "B2": 1.0, "B3": 1.0, "B4": 0.6957, "X1": 1.0} |
-| Bộ ca thật ≥ HIGH | 88.0% | 25 vụ, mã hoá bảo thủ |
-| Ca thật, kẻ gian thích nghi | 88.0% | cúp máy / tài khoản nhận cũ |
-| Tiền lừa bị chặn ≥ HIGH | 99.8% | 6,713,949,200 đ trên tập này |
-| Kịch bản giống nhất đúng | 63.4% | model multiclass, bảng luật dự phòng |
-| Reason codes precision / recall | 97.0% / 94.7% | so với tín hiệu generator đã chèn |
+| primary (công thức v2) | 0.8008 | 0.25·LOSO họ + 0.20·case thích nghi + 0.20·FPR + 0.20·ca dễ nhầm + 0.10·kịch bản + 0.05·PR-AUC |
+| PR-AUC | 0.9741 | tỷ lệ lừa trong tập train 25% người dùng (precision phụ thuộc tỷ lệ này) |
+| Recall @ 1% cảnh báo | 97.7% | theo dòng |
+| FPR ≥ HIGH, Berka thật | 0.53% | quy đổi tỷ lệ người nhận mới kiểu ví: 0.42% |
+| FPR ca dễ nhầm (gốc, TB) | 4.9% | có tín hiệu rủi ro: {"N1": 0.2759, "N2": 0.2941, "N3": 0.6923, "N4": 0.0833, "N5": 0.1765, "N6": 0.0} |
+| LOSO theo họ tín hiệu | 89.1% | {"device": 0.8473, "chain": 0.9389, "recipient": 0.8626, "family": 0.916} |
+| LOSO theo kịch bản | 92.5% | {"A1": 1.0, "A2": 0.9, "A3": 0.8, "A4": 0.9333, "B1": 1.0, "B2": 1.0, "B3": 1.0, "B4": 0.6957, "X1": 1.0} |
+| Bộ ca thật ≥ HIGH | 92.0% | 25 vụ, mã hoá bảo thủ |
+| Ca thật, kẻ gian thích nghi | 90.0% | cúp máy / tài khoản nhận cũ |
+| Tiền lừa bị chặn ≥ HIGH | 99.8% | 6,713,345,584 đ trên tập này |
+| Kịch bản giống nhất đúng | 64.1% | model multiclass, bảng luật dự phòng |
+| Reason codes precision / recall | 97.1% / 95.1% | so với tín hiệu generator đã chèn |
 | B1: bước bị bắt (trung vị) | 1.0 | tiền mất trước khi bắt: 0.0% |
 | A1 không có cuộc gọi | 100.0% | |
-| Brier | 0.00306 | |
+| Brier | 0.00308 | |
 
-Recall theo kịch bản: A1 100%, A2 100%, A3 87%, A4 100%, B1 100%, B2 100%, B3 100%, B4 70%, X1 100%
+Recall theo kịch bản: A1 100%, A2 100%, A3 80%, A4 100%, B1 100%, B2 100%, B3 100%, B4 65%, X1 100%
 
-Recall theo số tín hiệu kỳ vọng có mặt: 0: 70%, 1: 98%, 2: 95%, >=3: 100%
+Recall theo số tín hiệu kỳ vọng có mặt: 0: 70%, 1: 95%, 2: 92%, >=3: 100%
 
-FPR theo nhóm tuổi: 18-22 0.18%, 23-44 0.24%, 45+ 0.28%
+FPR theo nhóm tuổi: 18-22 0.53%, 23-44 0.64%, 45+ 0.42%
 
 ## Khoảng tin cậy 95% (bootstrap theo người dùng, dev)
 
@@ -90,11 +90,11 @@ Brier isotonic 0.004391 · Platt 0.004303 → chọn **platt**. FPR theo tuổi 
 
 | Biến thể | Recall phiên tổng hợp (holdout) | Recall bộ ca thật |
 |---|---|---|
-| original | 93.1% | 88.0% |
-| hang_up | 90.1% | 88.0% |
-| split_3 | 89.3% | – |
-| old_account | 90.1% | 88.0% |
-| hang_up+old_account | 85.5% | 84.0% |
+| original | 91.6% | 92.0% |
+| hang_up | 91.6% | 92.0% |
+| split_3 | 91.6% | – |
+| old_account | 87.8% | 88.0% |
+| hang_up+old_account | 87.0% | 88.0% |
 
 ## Gợi ý mức bảo vệ cá nhân hoá (Task 16, user holdout)
 

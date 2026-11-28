@@ -29,3 +29,13 @@ def test_contract_request_parses_and_response_fields_match():
     live = TestClient(app).post("/score", json=req).json()
     assert set(live) == set(resp)
     assert set(live["likely_scenario"]) == set(resp["likely_scenario"])
+
+
+def test_every_route_and_request_field_is_documented():
+    """Final review #7: the contract must list every risk/ endpoint and every ScoreRequest field."""
+    text = CONTRACT.read_text(encoding="utf-8")
+    routes = {r.path for r in app.routes if getattr(r, "methods", None) and r.path not in ("/openapi.json", "/docs",
+                                                                                           "/docs/oauth2-redirect", "/redoc")}
+    missing_routes = [p for p in routes if p != "/health" and f"`{p}" not in text and f"`POST {p}" not in text]
+    missing_fields = [f for f in ScoreRequest.model_fields if f"`{f}`" not in text and f'"{f}"' not in text]
+    assert not missing_routes and not missing_fields, (missing_routes, missing_fields)

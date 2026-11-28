@@ -1,0 +1,363 @@
+{
+ "baseline": {
+  "primary": 0.8569,
+  "pr_auc": 0.9602,
+  "loso_signal_family_recall": 0.9158,
+  "case_bank_adaptive_recall": 0.88,
+  "fpr_high_real_berka": 0.0028,
+  "fpr_hard_negatives_mean": 0.0504,
+  "scenario_acc": 0.7006,
+  "amount_weighted_recall": 0.9929,
+  "ci": {
+   "pr_auc": {
+    "mean": 0.9601,
+    "ci95": [
+     0.9512,
+     0.9679
+    ]
+   },
+   "recall": {
+    "mean": 0.9231,
+    "ci95": [
+     0.9096,
+     0.9341
+    ]
+   },
+   "fpr": {
+    "mean": 0.0028,
+    "ci95": [
+     0.0023,
+     0.0034
+    ]
+   }
+  }
+ },
+ "transaction": {
+  "primary": 0.8436,
+  "pr_auc": 0.9577,
+  "loso_signal_family_recall": 0.9039,
+  "case_bank_adaptive_recall": 0.86,
+  "fpr_high_real_berka": 0.00288,
+  "fpr_hard_negatives_mean": 0.0558,
+  "scenario_acc": 0.6654,
+  "amount_weighted_recall": 0.9929,
+  "delta_primary": -0.0133,
+  "delta_pr_auc": -0.0025,
+  "delta_loso_signal_family_recall": -0.0119,
+  "delta_case_bank_adaptive_recall": -0.02,
+  "delta_fpr_high_real_berka": 0.0001,
+  "delta_fpr_hard_negatives_mean": 0.0054,
+  "delta_scenario_acc": -0.0352,
+  "delta_amount_weighted_recall": 0.0,
+  "ci": {
+   "pr_auc": {
+    "mean": 0.9577,
+    "ci95": [
+     0.9488,
+     0.9653
+    ]
+   },
+   "recall": {
+    "mean": 0.9281,
+    "ci95": [
+     0.9148,
+     0.9395
+    ]
+   },
+   "fpr": {
+    "mean": 0.0029,
+    "ci95": [
+     0.0022,
+     0.0037
+    ]
+   }
+  }
+ },
+ "chain": {
+  "primary": 0.8463,
+  "pr_auc": 0.9529,
+  "loso_signal_family_recall": 0.8883,
+  "case_bank_adaptive_recall": 0.88,
+  "fpr_high_real_berka": 0.00263,
+  "fpr_hard_negatives_mean": 0.0588,
+  "scenario_acc": 0.6491,
+  "amount_weighted_recall": 0.9905,
+  "delta_primary": -0.0106,
+  "delta_pr_auc": -0.0073,
+  "delta_loso_signal_family_recall": -0.0275,
+  "delta_case_bank_adaptive_recall": 0.0,
+  "delta_fpr_high_real_berka": -0.0002,
+  "delta_fpr_hard_negatives_mean": 0.0084,
+  "delta_scenario_acc": -0.0515,
+  "delta_amount_weighted_recall": -0.0024,
+  "ci": {
+   "pr_auc": {
+    "mean": 0.9527,
+    "ci95": [
+     0.9433,
+     0.9612
+    ]
+   },
+   "recall": {
+    "mean": 0.9168,
+    "ci95": [
+     0.9019,
+     0.9315
+    ]
+   },
+   "fpr": {
+    "mean": 0.0026,
+    "ci95": [
+     0.0021,
+     0.0032
+    ]
+   }
+  }
+ },
+ "recipient": {
+  "primary": 0.735,
+  "pr_auc": 0.8884,
+  "loso_signal_family_recall": 0.8407,
+  "case_bank_adaptive_recall": 0.48,
+  "fpr_high_real_berka": 0.00404,
+  "fpr_hard_negatives_mean": 0.0286,
+  "scenario_acc": 0.7094,
+  "amount_weighted_recall": 0.9674,
+  "delta_primary": -0.1219,
+  "delta_pr_auc": -0.0718,
+  "delta_loso_signal_family_recall": -0.0751,
+  "delta_case_bank_adaptive_recall": -0.4,
+  "delta_fpr_high_real_berka": 0.0012,
+  "delta_fpr_hard_negatives_mean": -0.0218,
+  "delta_scenario_acc": 0.0088,
+  "delta_amount_weighted_recall": -0.0255,
+  "ci": {
+   "pr_auc": {
+    "mean": 0.8889,
+    "ci95": [
+     0.8758,
+     0.9017
+    ]
+   },
+   "recall": {
+    "mean": 0.858,
+    "ci95": [
+     0.8412,
+     0.8755
+    ]
+   },
+   "fpr": {
+    "mean": 0.0041,
+    "ci95": [
+     0.0035,
+     0.0046
+    ]
+   }
+  }
+ },
+ "device": {
+  "primary": 0.8289,
+  "pr_auc": 0.9344,
+  "loso_signal_family_recall": 0.8755,
+  "case_bank_adaptive_recall": 0.92,
+  "fpr_high_real_berka": 0.00341,
+  "fpr_hard_negatives_mean": 0.077,
+  "scenario_acc": 0.6289,
+  "amount_weighted_recall": 0.991,
+  "delta_primary": -0.028,
+  "delta_pr_auc": -0.0258,
+  "delta_loso_signal_family_recall": -0.0403,
+  "delta_case_bank_adaptive_recall": 0.04,
+  "delta_fpr_high_real_berka": 0.0006,
+  "delta_fpr_hard_negatives_mean": 0.0266,
+  "delta_scenario_acc": -0.0717,
+  "delta_amount_weighted_recall": -0.0019,
+  "ci": {
+   "pr_auc": {
+    "mean": 0.9343,
+    "ci95": [
+     0.9233,
+     0.9454
+    ]
+   },
+   "recall": {
+    "mean": 0.8806,
+    "ci95": [
+     0.8644,
+     0.8972
+    ]
+   },
+   "fpr": {
+    "mean": 0.0034,
+    "ci95": [
+     0.0027,
+     0.0044
+    ]
+   }
+  }
+ },
+ "family": {
+  "primary": 0.8348,
+  "pr_auc": 0.9598,
+  "loso_signal_family_recall": 0.9194,
+  "case_bank_adaptive_recall": 0.78,
+  "fpr_high_real_berka": 0.00278,
+  "fpr_hard_negatives_mean": 0.0485,
+  "scenario_acc": 0.6629,
+  "amount_weighted_recall": 0.9922,
+  "delta_primary": -0.0221,
+  "delta_pr_auc": -0.0004,
+  "delta_loso_signal_family_recall": 0.0036,
+  "delta_case_bank_adaptive_recall": -0.1,
+  "delta_fpr_high_real_berka": -0.0,
+  "delta_fpr_hard_negatives_mean": -0.0019,
+  "delta_scenario_acc": -0.0377,
+  "delta_amount_weighted_recall": -0.0007,
+  "ci": {
+   "pr_auc": {
+    "mean": 0.9596,
+    "ci95": [
+     0.9512,
+     0.9673
+    ]
+   },
+   "recall": {
+    "mean": 0.9268,
+    "ci95": [
+     0.913,
+     0.9379
+    ]
+   },
+   "fpr": {
+    "mean": 0.0028,
+    "ci95": [
+     0.0022,
+     0.0035
+    ]
+   }
+  }
+ },
+ "coaching": {
+  "primary": 0.8768,
+  "pr_auc": 0.9571,
+  "loso_signal_family_recall": 0.8819,
+  "case_bank_adaptive_recall": 0.88,
+  "fpr_high_real_berka": 0.00131,
+  "fpr_hard_negatives_mean": 0.0545,
+  "scenario_acc": 0.6956,
+  "amount_weighted_recall": 0.9896,
+  "delta_primary": 0.0199,
+  "delta_pr_auc": -0.0031,
+  "delta_loso_signal_family_recall": -0.0339,
+  "delta_case_bank_adaptive_recall": 0.0,
+  "delta_fpr_high_real_berka": -0.0015,
+  "delta_fpr_hard_negatives_mean": 0.0041,
+  "delta_scenario_acc": -0.005,
+  "delta_amount_weighted_recall": -0.0033,
+  "ci": {
+   "pr_auc": {
+    "mean": 0.9571,
+    "ci95": [
+     0.9479,
+     0.9649
+    ]
+   },
+   "recall": {
+    "mean": 0.8969,
+    "ci95": [
+     0.88,
+     0.9113
+    ]
+   },
+   "fpr": {
+    "mean": 0.0013,
+    "ci95": [
+     0.0008,
+     0.002
+    ]
+   }
+  }
+ },
+ "recipient_risk_only": {
+  "primary": 0.8424,
+  "pr_auc": 0.9603,
+  "loso_signal_family_recall": 0.9149,
+  "case_bank_adaptive_recall": 0.78,
+  "fpr_high_real_berka": 0.00258,
+  "fpr_hard_negatives_mean": 0.0449,
+  "scenario_acc": 0.7019,
+  "amount_weighted_recall": 0.9927,
+  "delta_primary": -0.0145,
+  "delta_pr_auc": 0.0001,
+  "delta_loso_signal_family_recall": -0.0009,
+  "delta_case_bank_adaptive_recall": -0.1,
+  "delta_fpr_high_real_berka": -0.0002,
+  "delta_fpr_hard_negatives_mean": -0.0055,
+  "delta_scenario_acc": 0.0013,
+  "delta_amount_weighted_recall": -0.0002,
+  "ci": {
+   "pr_auc": {
+    "mean": 0.9602,
+    "ci95": [
+     0.9519,
+     0.9678
+    ]
+   },
+   "recall": {
+    "mean": 0.9256,
+    "ci95": [
+     0.9114,
+     0.936
+    ]
+   },
+   "fpr": {
+    "mean": 0.0026,
+    "ci95": [
+     0.002,
+     0.0033
+    ]
+   }
+  }
+ },
+ "user_behaviour": {
+  "primary": 0.7885,
+  "pr_auc": 0.9288,
+  "loso_signal_family_recall": 0.8315,
+  "case_bank_adaptive_recall": 0.78,
+  "fpr_high_real_berka": 0.00394,
+  "fpr_hard_negatives_mean": 0.0485,
+  "scenario_acc": 0.6667,
+  "amount_weighted_recall": 0.9849,
+  "delta_primary": -0.0684,
+  "delta_pr_auc": -0.0314,
+  "delta_loso_signal_family_recall": -0.0843,
+  "delta_case_bank_adaptive_recall": -0.1,
+  "delta_fpr_high_real_berka": 0.0011,
+  "delta_fpr_hard_negatives_mean": -0.0019,
+  "delta_scenario_acc": -0.0339,
+  "delta_amount_weighted_recall": -0.008,
+  "ci": {
+   "pr_auc": {
+    "mean": 0.9289,
+    "ci95": [
+     0.9147,
+     0.9438
+    ]
+   },
+   "recall": {
+    "mean": 0.9069,
+    "ci95": [
+     0.8911,
+     0.9195
+    ]
+   },
+   "fpr": {
+    "mean": 0.0039,
+    "ci95": [
+     0.0031,
+     0.0052
+    ]
+   }
+  }
+ }
+}

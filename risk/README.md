@@ -6,17 +6,19 @@ FastAPI, không lưu trạng thái. LightGBM có ràng buộc đơn điệu + s�
 
 Đo trên **giao dịch ngân hàng thật + kịch bản lừa đảo từ vụ có thật (dữ liệu bán thật)**. Model chưa từng thấy 15% người dùng holdout; holdout chỉ chạy một lần. Chi tiết: [`reports/eval.md`](reports/eval.md), số máy đọc: [`models/v2/metrics.json`](models/v2/metrics.json).
 
+<!-- BENCH:START -->
 | Chỉ số | Kết quả | Tập đo | Ghi chú |
 |---|---|---|---|
-| Báo nhầm ≥ HIGH trên **giao dịch thật** | **0.25%** | holdout, giao dịch Berka thật | dev CI 95%: 0.23%–0.34% |
-| Bộ **25 vụ thật** từ báo chí bị chặn ≥ HIGH | **88%** | `data/case_bank.yaml`, mã hoá bảo thủ | kẻ gian cúp máy / dùng tài khoản cũ: 88% / 88% |
-| Kịch bản **chưa thấy khi train** (LOSO) | **91.7%** | holdout | bỏ hẳn một họ tín hiệu khi train: 89.3% |
-| Kẻ gian thích nghi (cúp máy + tài khoản cũ) | **85.5%** | holdout, phiên tổng hợp | gốc 93.1%; chia nhỏ 3 lần 89.3% |
-| Giả danh công an (A1) bị chặn | **100%** | holdout | yếu nhất: B4 70%, A3 87% |
-| PR-AUC | **0.978** | holdout | dev CI 95%: 0.951–0.968; bộ luật 0.49 (dev) |
-| Ca dễ nhầm (học phí, mừng cưới…) báo nhầm | **≤ 11.5%** mỗi loại | holdout | ca kèm tín hiệu rủi ro: tới 31% |
-| Độ trễ `/score` p95 | **17 ms** | 1.000 lượt, TestClient trong tiến trình | đo trên bản chạy thật: `scripts/measure_latency.py` → `reports/latency.md` |
+| Báo nhầm ≥ HIGH trên **giao dịch thật** | **0.53%** | holdout, giao dịch Berka thật | dev CI 95%: 0.23%–0.34% |
+| Bộ **25 vụ thật** từ báo chí bị chặn ≥ HIGH | **92%** | `data/case_bank.yaml`, mã hoá bảo thủ | kẻ gian cúp máy / dùng tài khoản cũ: 92% / 88% |
+| Kịch bản **chưa thấy khi train** (LOSO) | **92.5%** | holdout | bỏ hẳn một họ tín hiệu khi train: 89.1% |
+| Kẻ gian thích nghi (cúp máy + tài khoản cũ) | **87.0%** | holdout, phiên tổng hợp | gốc 91.6%; chia nhỏ 3 lần 91.6% |
+| Giả danh công an (A1) bị chặn | **100%** | holdout | yếu nhất: B4 65%, A3 80% |
+| PR-AUC | **0.974** | holdout | dev CI 95%: 0.951–0.968; bộ luật 0.49 (dev) |
+| Ca dễ nhầm (học phí, mừng cưới…) báo nhầm | **≤ 17.9%** mỗi loại | holdout | ca kèm tín hiệu rủi ro: tới 69% |
+| Độ trễ `/score` p95 | **18 ms** | 1.000 lượt, TestClient trong tiến trình | container: `reports/latency.md` |
 | Trợ lý người thân: bám dữ liệu / chặn tấn công | **100% / 100%** | 30 ca holdout, LLM thật | holdout xem 2 lần (xem eval.md) |
+<!-- BENCH:END -->
 
 ## Phạm vi và bước tiếp theo
 - Hiện tại tín hiệu cuộc gọi / thiết bị là giả lập → khi MoMo triển khai: lấy từ SDK của app.

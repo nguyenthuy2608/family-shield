@@ -1,65 +1,65 @@
 {
  "split": "holdout",
  "scorecard": {
-  "pr_auc": 0.9783,
-  "recall_at_1pct": 0.9839,
+  "pr_auc": 0.9741,
+  "recall_at_1pct": 0.9774,
   "recall_by_scenario": {
    "A1": 1.0,
    "A2": 1.0,
-   "A3": 0.8667,
+   "A3": 0.8,
    "A4": 1.0,
    "B1": 1.0,
    "B2": 1.0,
    "B3": 1.0,
-   "B4": 0.6957,
+   "B4": 0.6522,
    "X1": 1.0
   },
   "recall_a1_no_call": 1.0,
-  "fpr_high_real_berka": 0.00253,
-  "fpr_high_wallet_weighted": 0.00379,
+  "fpr_high_real_berka": 0.00525,
+  "fpr_high_wallet_weighted": 0.00424,
   "fpr_high_hard_negatives": {
    "N1": 0.0,
    "N2": 0.0,
-   "N3": 0.0714,
+   "N3": 0.1786,
    "N4": 0.0,
    "N5": 0.0,
    "N6": 0.1154
   },
   "fpr_high_hard_negatives_risky": {
-   "N1": 0.2414,
-   "N2": 0.0,
-   "N3": 0.3077,
-   "N4": 0.0,
+   "N1": 0.2759,
+   "N2": 0.2941,
+   "N3": 0.6923,
+   "N4": 0.0833,
    "N5": 0.1765,
    "N6": 0.0
   },
   "fpr_high_by_age": {
-   "18-22": 0.00176,
-   "23-44": 0.00241,
-   "45+": 0.00282
+   "18-22": 0.00527,
+   "23-44": 0.00637,
+   "45+": 0.00422
   },
   "b1_step_caught_median": 1.0,
   "b1_loss_before_caught_frac": 0.0001,
-  "brier": 0.00306,
-  "likely_scenario_acc": 0.7568,
-  "fpr_hard_negatives_mean": 0.0311,
-  "scenario_acc": 0.6336,
+  "brier": 0.00308,
+  "likely_scenario_acc": 0.7585,
+  "fpr_hard_negatives_mean": 0.049,
+  "scenario_acc": 0.6412,
   "recall_by_n_signals": {
    "0": 0.7,
-   "1": 0.9767,
-   "2": 0.9487,
+   "1": 0.9535,
+   "2": 0.9231,
    ">=3": 1.0
   },
-  "amount_weighted_recall": 0.9982,
-  "loss_prevented_vnd": 6713949200,
-  "reason_precision": 0.9697,
-  "reason_recall": 0.9467,
+  "amount_weighted_recall": 0.9981,
+  "loss_prevented_vnd": 6713345584,
+  "reason_precision": 0.9708,
+  "reason_recall": 0.9511,
   "n_rows": 11286,
   "n_scam_sessions": 131,
   "loso_recall": {
-   "A1": 0.96,
-   "A2": 0.8,
-   "A3": 0.8667,
+   "A1": 1.0,
+   "A2": 0.9,
+   "A3": 0.8,
    "A4": 0.9333,
    "B1": 1.0,
    "B2": 1.0,
@@ -67,19 +67,19 @@
    "B4": 0.6957,
    "X1": 1.0
   },
-  "loso_recall_mean": 0.9173,
+  "loso_recall_mean": 0.9254,
   "loso_signal_family": {
-   "device": 0.8397,
-   "chain": 0.9466,
-   "recipient": 0.8855,
-   "family": 0.9008
+   "device": 0.8473,
+   "chain": 0.9389,
+   "recipient": 0.8626,
+   "family": 0.916
   },
-  "loso_signal_family_recall": 0.8932,
-  "case_bank_recall_high": 0.88,
+  "loso_signal_family_recall": 0.8912,
+  "case_bank_recall_high": 0.92,
   "case_bank_n": 25,
-  "case_bank_adaptive_recall": 0.88,
-  "latency_p50_ms": 5.13,
-  "latency_p95_ms": 10.01,
+  "case_bank_adaptive_recall": 0.9,
+  "latency_p50_ms": 5.11,
+  "latency_p95_ms": 12.59,
   "gates": {
    "a1_recall": true,
    "fpr": true,
@@ -96,16 +96,16 @@
    "recall_by_scenario.B3",
    "recall_by_scenario.X1"
   ],
-  "primary": 0.8548,
+  "primary": 0.8008,
   "benchmark_version": "v2",
   "split": "holdout",
-  "run_id": "20261129-025345-final-holdout"
+  "run_id": "20261129-041148-post-review-holdout"
  },
  "latency": {
   "n": 1000,
-  "p50_ms": 9.89,
-  "p95_ms": 16.88,
-  "max_ms": 134.0,
+  "p50_ms": 10.55,
+  "p95_ms": 18.25,
+  "max_ms": 142.93,
   "engine": "model",
   "measured": "2026-11-29",
   "how": "in-process FastAPI TestClient, single thread, includes JSON (de)serialisation"
@@ -217,16 +217,16 @@
   }
  },
  "adaptive": {
-  "original": 0.9313,
-  "hang_up": 0.9008,
-  "split_3": 0.8931,
-  "old_account": 0.9008,
-  "hang_up+old_account": 0.855,
+  "original": 0.916,
+  "hang_up": 0.916,
+  "split_3": 0.916,
+  "old_account": 0.8779,
+  "hang_up+old_account": 0.8702,
   "case_bank": {
-   "original": 0.88,
-   "hang_up": 0.88,
+   "original": 0.92,
+   "hang_up": 0.92,
    "old_account": 0.88,
-   "hang_up+old_account": 0.84
+   "hang_up+old_account": 0.88
   }
  }
 }

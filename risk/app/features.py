@@ -24,7 +24,7 @@ FEATURE_NAMES = [
 ]
 
 _INCREASING = {
-    "amount_to_balance", "amount_vs_user_median", "is_new_recipient", "recipient_flagged", "chain_len", "growth_ratio", "cum_out_to_balance", "rapid_debits",
+    "amount_to_balance", "log_amount", "amount_vs_user_median", "is_new_recipient", "recipient_flagged", "chain_len", "growth_ratio", "cum_out_to_balance", "rapid_debits",
     "topup_then_out", "recipient_unique_senders_24h", "recipient_report_count", "on_call", "remote_access_app",
     "new_device", "family_alert_24h", "coached", "secrecy_requested", "urgency_pressure", "note_risky_keyword",
     "amount_vs_user_p90", "amount_vs_user_max", "hour_outside_user_pattern", "dormant_then_large", "recipient_risk",
