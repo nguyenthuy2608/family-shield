@@ -15,7 +15,8 @@ NORMALIZE_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "vi_no
 CUES = {
     "secrecy_requested": ["khong duoc noi", "dung noi", "giu bi mat", "khong duoc ke", "dung ke", "khong noi voi ai",
                           "khong cho ai biet", "bi mat", "khong duoc bao", "dung bao"],
-    "urgency_pressure": ["chuyen ngay", "ngay lap tuc", "gap", "khan cap", "phut", "het han", "kip", "lien bay gio"],
+    "urgency_pressure": ["chuyen ngay", "ngay lap tuc", "gap", "khan cap", "phut", "het han", "kip", "lien bay gio",
+                         "nhanh len", "nhanh nhanh", "khan truong", "chuyen lien", "ngay bay gio"],
     "coached": ["huong dan", "bao chuyen", "bao bam", "yeu cau chuyen", "cong an yeu cau", "chung minh tai san",
                 "dang nghe may", "dang goi", "ben ngan hang", "lam nhiem vu", "hoa hong", "mo khoa", "xac minh tai khoan",
                 "cai ung dung", "doc ma", "bao lam", "nguoi ta bao", "ho bao"],
@@ -26,9 +27,11 @@ DISTRESS = ["bi bat", "de doa", "bat coc", "cuu voi", "nguy hiem", "so qua", "ti
             "hoang", "run qua"]
 INTENTS = {  # first match wins (order matters)
     "urgent_safety": DISTRESS,
-    "how_to_verify": ["hoi gi", "kiem tra", "goi cho", "xac minh", "hoi the nao", "nen hoi"],
+    "how_to_verify": ["hoi gi", "kiem tra", "goi cho", "xac minh", "hoi the nao", "nen hoi", "hoi nhu nao", "hoi ra sao",
+                      "hoi sao", "hoi j", "noi gi voi"],
     "what_if": ["neu khong", "gia su", "neu nhu", "thi sao"],
-    "why_risky": ["vi sao", "tai sao", "sao lai", "ly do", "nguy hiem khong", "co phai lua"],
+    "why_risky": ["vi sao", "tai sao", "sao lai", "ly do", "nguy hiem khong", "co phai lua", "bi lua", "lua dao khong",
+                  "co lua", "bi sao", "bi gi", "lam sao vay"],
     "contacts": ["so dien thoai", "tong dai", "lien he", "bao cong an", "trinh bao", "hotline"],
     "second_scam_warning": ["lay lai tien", "thu hoi", "ho tro lay lai", "phi thu hoi"],
     "inform_family": ["bao nguoi nha", "nhan cho", "bao cho con", "bao cho me", "bao gia dinh"],
@@ -94,12 +97,32 @@ def _negated(text: str, phrase: str) -> bool:
     return any(n in window for n in NEGATORS) or re.search(r"(?:khong|chua|khong can)\s+$", window) is not None
 
 
+MEET = ["da gap", "gap truc tiep", "gap mat", "gap nguoi", "gap ai", "gap chu", "gap ban", "gap duoc", "chua gap",
+        "gap roi", "duoc gap", "gap lai", "di gap"]
+
+
+def _urgent_gap(text: str, norm: str) -> bool:
+    """'gap' is gấp (urgent) or gặp (meet) once accents are gone."""
+    if text != strip_accents(text):  # accented input: trust the accents
+        return "gấp" in text.lower()
+    return _has(norm, "gap") and not any(_has(norm, m) for m in MEET)
+
+
+EXTORTION = ["bat coc", "tien chuoc", "de doa", "bi bat", "danh dap"]  # being threatened = being coerced
+
+
 def perceive(text: str) -> Perception:
     scrubbed = pii_scrub(text)
     norm = normalize(scrubbed)
     cues = [f for f, phrases in CUES.items()
-            if any(_has(norm, p) and (f == "secrecy_requested" or not _negated(norm, p)) for p in phrases)]
+            if any(_has(norm, p) and (f == "secrecy_requested" or not _negated(norm, p))
+                   and (p != "gap" or _urgent_gap(scrubbed, norm)) for p in phrases)]
+    if _has(norm, "dang goi cho") and "coached" in cues and not any(
+            _has(norm, p) for p in CUES["coached"] if p not in ("dang goi",)):
+        cues.remove("coached")  # the user is the one calling (e.g. their child), not being called
     distress = any(_has(norm, p) for p in DISTRESS)
+    if any(_has(norm, p) for p in EXTORTION) and "coached" not in cues:
+        cues.append("coached")
     intent = next((name for name, phrases in INTENTS.items() if any(_has(norm, p) for p in phrases)), "off_topic")
     return Perception(normalized=norm, intent=intent, urgency="high" if distress or "urgency_pressure" in cues else "low",
                       distress=distress, coached_cues=cues, pii_found=any(t in scrubbed and t not in text for t in PII_TAGS),

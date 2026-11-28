@@ -1,0 +1,45 @@
+{
+ "config": {
+  "num_leaves": 15,
+  "min_data_in_leaf": 200,
+  "learning_rate": 0.05,
+  "feature_fraction": 0.6,
+  "bagging_fraction": 1.0,
+  "lambda_l1": 2.0,
+  "lambda_l2": 10.0,
+  "scale_pos_weight": 1.0
+ },
+ "seeds": 5,
+ "primary": {
+  "mean": 0.8408,
+  "sd": 0.009
+ },
+ "pr_auc": {
+  "mean": 0.9607,
+  "sd": 0.0006
+ },
+ "loso_signal_family_recall": {
+  "mean": 0.913,
+  "sd": 0.0023
+ },
+ "case_bank_adaptive_recall": {
+  "mean": 0.808,
+  "sd": 0.046
+ },
+ "fpr_high_real_berka": {
+  "mean": 0.0029,
+  "sd": 0.0001
+ },
+ "fpr_hard_negatives_mean": {
+  "mean": 0.048,
+  "sd": 0.0021
+ },
+ "scenario_acc": {
+  "mean": 0.6981,
+  "sd": 0.0018
+ },
+ "amount_weighted_recall": {
+  "mean": 0.9931,
+  "sd": 0.0007
+ }
+}

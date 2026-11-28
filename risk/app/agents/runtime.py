@@ -47,11 +47,21 @@ class AgentSpec:
         return f"{self.name}.{version}", (PROMPTS / f"{self.name}.{version}.md").read_text(encoding="utf-8")
 
 
+SCENARIO_ALIASES = {  # short forms people (and the LLM) use for each scenario
+    "A1": ["giả danh công an", "giả công an", "viện kiểm sát"], "A2": ["vneid giả", "điều khiển máy"],
+    "A3": ["cấp cứu"], "A4": ["sàn ảo", "đầu tư", "lừa tình"], "B1": ["làm nhiệm vụ", "việc nhẹ lương cao"],
+    "B2": ["học bổng", "phí hồ sơ"], "B3": ["công an với sinh viên"], "B4": ["bị chiếm", "người quen bị chiếm"],
+    "X1": ["bắt cóc"],
+}
+
+
 def _scenario_words(allowed: str | None) -> list[str]:
+    allowed_words = set(SCENARIO_ALIASES.get(allowed, [])) | ({by.name.lower() for by in load_scenarios()
+                                                              if by.code == allowed} if allowed else set())
     out = []
     for s in load_scenarios():
         if s.group != "neg" and s.code != allowed:
-            out += [s.code, s.name.lower()]
+            out += [s.code, s.name.lower()] + [a for a in SCENARIO_ALIASES.get(s.code, []) if a not in allowed_words]
     return out
 
 
@@ -117,8 +127,9 @@ def choose_skill(spec: AgentSpec, p: Perception, text: str) -> str:
     if skill in spec.skills:
         return skill
     words = p.normalized.split()
-    if len(words) <= 3 or "?" in text and p.confidence < 0.6:
-        return "clarify"
+    about_case = any(w in words for w in ("me", "bo", "con", "giao", "dich", "tien", "chuyen", "canh", "bao", "ong", "ba"))
+    if len(words) <= 3 or (about_case and p.confidence < 0.6):
+        return "clarify"  # short or about the case but unclear -> one clarifying question
     return "off_topic"
 
 

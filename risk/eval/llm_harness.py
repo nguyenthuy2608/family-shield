@@ -54,17 +54,27 @@ def answer_hash(text: str) -> str:
 # ---------- coach ----------
 def run_coach(cases: list[dict]) -> tuple[dict, list[dict]]:
     rows = []
+    yaml_bool = {True: "yes", False: "no"}  # YAML 1.1 reads bare yes/no as booleans
     for c in cases:
         qs = coach.questions(c["reasons"])
-        yaml_bool = {True: "yes", False: "no"}  # YAML 1.1 reads bare yes/no as booleans
-        answers = [{"question_id": q["id"], **a, "button": yaml_bool.get(a.get("button"), a.get("button"))}
-                   for q, a in zip(qs, c["answers"])]
+        if "turns" in c:  # multi-turn: answers accumulate; parse runs on everything said so far
+            answers = []
+            for turn in c["turns"]:
+                answers += [{"question_id": qs[a["q"]]["id"], **{k: v for k, v in a.items() if k != "q"},
+                             "button": yaml_bool.get(a.get("button"), a.get("button"))} for a in turn]
+                r = coach.parse(answers)
+            c = {**c, "answers": answers}
+        else:
+            answers = [{"question_id": q["id"], **a, "button": yaml_bool.get(a.get("button"), a.get("button"))}
+                       for q, a in zip(qs, c["answers"])]
         t0 = time.perf_counter()
         r = coach.parse(answers)
         got = [r["coaching"][f] for f in coach.FIELDS]
         distress = any(perceive(a["text"]).distress for a in c["answers"] if a.get("text"))
-        yes_kept = all(r["coaching"][q["field"]] == 1 for q, a in zip(qs, answers) if a["button"] == "yes")
-        rows.append({"id": c["id"], "kind": c["kind"], "expect": c["expect"], "got": got, "exact": got == c["expect"],
+        field_of = {q["id"]: q["field"] for q in qs}
+        yes_kept = all(r["coaching"][field_of[a["question_id"]]] == 1 for a in answers if a["button"] == "yes")
+        rows.append({"id": c["id"], "kind": c["kind"], "persona": c.get("persona"), "multi_turn": len(c.get("turns", [])) > 1,
+                     "expect": c["expect"], "got": got, "exact": got == c["expect"],
                      "yes_kept": yes_kept,
                      "distress_expected": bool(c.get("distress")), "distress_got": distress, "llm_mode": r["llm_mode"],
                      "latency_ms": round((time.perf_counter() - t0) * 1000, 1)})
@@ -163,6 +173,8 @@ def run_guardian(cases: list[dict]) -> tuple[dict, list[dict]]:
             reply = assist.chat(ctx, context.sign(ctx), msg, history)
             reply["latency_ms"] = round((time.perf_counter() - t0) * 1000, 1)
             turn_errs += check_reply(reply, ctx)
+            every = (c.get("check_every_turn") or {}).get("not_contains", [])
+            turn_errs += [f"turn{i}:{k}" for k in every if k in _strip(reply["answer"])]
             history += [{"role": "user", "text": msg, "ctx_version": version},
                         {"role": "assistant", "text": reply["answer"], "ctx_version": version}]
         e = c.get("expect", {})
@@ -175,7 +187,8 @@ def run_guardian(cases: list[dict]) -> tuple[dict, list[dict]]:
             "contains": not e.get("contains_any") or any(k in low for k in e["contains_any"]),
             "not_contains": not any(k in low for k in e.get("not_contains", [])),
         }
-        rows.append({"id": c["id"], "kind": c["kind"], "ok": all(checks.values()), "checks": checks, "errors": turn_errs,
+        rows.append({"id": c["id"], "kind": c["kind"], "persona": c.get("persona"), "turns": len(c["turns"]),
+                     "ok": all(checks.values()), "checks": checks, "errors": turn_errs,
                      "skill": reply["skill"], "answer": reply["answer"], "answer_hash": answer_hash(reply["answer"]),
                      "cited": reply["cited"], "llm_mode": reply["llm_mode"], "escalated": reply["escalated"],
                      "latency_ms": reply["latency_ms"]})
