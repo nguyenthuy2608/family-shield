@@ -28,7 +28,8 @@ def _scenario_sentence(ctx: dict) -> tuple[str, str | None]:
 
 def _why_template(ctx: dict) -> tuple[str, list[str]]:
     codes = ctx["data"].get("reason_codes") or []
-    text = explain.template(codes, "guardian").replace("Người thân của bạn", _who(ctx).capitalize()) if codes else ""
+    src = (ctx["data"].get("blacklist_source") or {}).get("source")
+    text = explain.template(codes, "guardian", src).replace("Người thân của bạn", _who(ctx).capitalize()) if codes else ""
     sentence, sid = _scenario_sentence(ctx)
     return " ".join(x for x in (text, sentence) if x), ["alert"] + ([sid] if sid else [])
 

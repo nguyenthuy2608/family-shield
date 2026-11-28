@@ -65,6 +65,12 @@ Body chung `{ "ctx": {case_id, role: "guardian", ctx_version, exp, data}, "sig":
 - `chat` thêm `question`, `history: [ {role: "user|assistant", text, ctx_version} ]` (≤ các lượt của ca này) → `{ answer, cited, suggested_actions, skill, prompt_version, model, llm_mode, escalated, knowledge_version, trace_id, disclaimer (lượt đầu) }`.
 - Rate limit theo người/ca do `api/` áp (đề xuất 20 câu hỏi/ca/giờ); `risk/` có `LLM_DAILY_CAP`.
 
+### `POST /blacklist/check` (Task 15)
+`api/` chuẩn hoá định danh người nhận (STK → `<MÃ NH>:<số>`, ví/SĐT → `+84…`), băm `SHA-256` rồi mã base64url không padding, gửi `{ "identifiers": ["<hash>", ...] }` (≤ 20). Response `{ "flagged": bool, "under_review": bool, "matches": [ {kind, source, source_url, status: "scam"|"verifying", listed_at} ] }`.
+- `flagged` → gửi `recipient_flagged: true` vào `/score` (sàn ≥ 80); `under_review` → `recipient_under_review: true` (tính như 1 báo cáo, mã `REPORTED_RECIPIENT`, không bật sàn).
+- Nguồn hiển thị: `/explain` nhận thêm `blacklist_source` (vd `matches[0].source`) → câu "Tài khoản nhận nằm trong danh sách cảnh báo (nguồn: …)"; ngữ cảnh trợ lý nhận `data.blacklist_source {source, status}`.
+- Danh sách chỉ lưu hash (`risk/data/blacklist.yaml`); mục demo có `source: demo`.
+
 ### `POST /agents/feedback`
 `{ "trace_id", "rating": "up|down", "reason"? }` → `{ "ok": true }`; `risk/` ghi không kèm PII.
 

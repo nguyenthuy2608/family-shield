@@ -1,0 +1,105 @@
+# Đánh giá `risk/` (benchmark v2)
+
+Đo trên **giao dịch ngân hàng thật (Berka) + kịch bản lừa đảo từ vụ có thật (dữ liệu bán thật)**; bộ ca thật 25 vụ từ báo chí là kiểm chứng ngoài. Không có nhãn MoMo thật.
+
+Tập báo cáo: **holdout** · run `20261129-025345-final-holdout` · model `v2`.
+
+## Cổng
+
+| Cổng | Ngưỡng | Kết quả |
+|---|---|---|
+| a1_recall | >= 0.90 | 100.0% ✅ |
+| fpr | FPR >= HIGH on real Berka <= 1% | 0.25% ✅ |
+| latency | p95 /score < 100 ms | 10.79 ms ✅ |
+| hard_negatives | each N1–N6 (base cases) <= 20% | N1 0%, N2 0%, N3 7%, N4 0%, N5 0%, N6 12% ✅ |
+
+## Chỉ số chính
+
+| Chỉ số | Giá trị | Ghi chú |
+|---|---|---|
+| primary (công thức v2) | 0.8548 | 0.25·LOSO họ + 0.20·case thích nghi + 0.20·FPR + 0.20·ca dễ nhầm + 0.10·kịch bản + 0.05·PR-AUC |
+| PR-AUC | 0.9783 | tỷ lệ lừa trong tập train 25% người dùng (precision phụ thuộc tỷ lệ này) |
+| Recall @ 1% cảnh báo | 98.4% | theo dòng |
+| FPR ≥ HIGH, Berka thật | 0.25% | quy đổi tỷ lệ người nhận mới kiểu ví: 0.38% |
+| FPR ca dễ nhầm (gốc, TB) | 3.1% | có tín hiệu rủi ro: {"N1": 0.2414, "N2": 0.0, "N3": 0.3077, "N4": 0.0, "N5": 0.1765, "N6": 0.0} |
+| LOSO theo họ tín hiệu | 89.3% | {"device": 0.8397, "chain": 0.9466, "recipient": 0.8855, "family": 0.9008} |
+| LOSO theo kịch bản | 91.7% | {"A1": 0.96, "A2": 0.8, "A3": 0.8667, "A4": 0.9333, "B1": 1.0, "B2": 1.0, "B3": 1.0, "B4": 0.6957, "X1": 1.0} |
+| Bộ ca thật ≥ HIGH | 88.0% | 25 vụ, mã hoá bảo thủ |
+| Ca thật, kẻ gian thích nghi | 88.0% | cúp máy / tài khoản nhận cũ |
+| Tiền lừa bị chặn ≥ HIGH | 99.8% | 6,713,949,200 đ trên tập này |
+| Kịch bản giống nhất đúng | 63.4% | model multiclass, bảng luật dự phòng |
+| Reason codes precision / recall | 97.0% / 94.7% | so với tín hiệu generator đã chèn |
+| B1: bước bị bắt (trung vị) | 1.0 | tiền mất trước khi bắt: 0.0% |
+| A1 không có cuộc gọi | 100.0% | |
+| Brier | 0.00306 | |
+
+Recall theo kịch bản: A1 100%, A2 100%, A3 87%, A4 100%, B1 100%, B2 100%, B3 100%, B4 70%, X1 100%
+
+Recall theo số tín hiệu kỳ vọng có mặt: 0: 70%, 1: 98%, 2: 95%, >=3: 100%
+
+FPR theo nhóm tuổi: 18-22 0.18%, 23-44 0.24%, 45+ 0.28%
+
+## Khoảng tin cậy 95% (bootstrap theo người dùng, dev)
+
+| Chỉ số | TB | CI 95% |
+|---|---|---|
+| pr_auc | 0.9601 | 0.9512 – 0.9679 |
+| recall | 0.9231 | 0.9096 – 0.9341 |
+| fpr | 0.0028 | 0.0023 – 0.0034 |
+
+## Độ ổn định (5 seed, cấu hình chọn)
+
+| Chỉ số | TB ± SD |
+|---|---|
+| primary | 0.8408 ± 0.009 |
+| pr_auc | 0.9607 ± 0.0006 |
+| loso_signal_family_recall | 0.913 ± 0.0023 |
+| case_bank_adaptive_recall | 0.808 ± 0.046 |
+| fpr_high_real_berka | 0.0029 ± 0.0001 |
+| fpr_hard_negatives_mean | 0.048 ± 0.0021 |
+| scenario_acc | 0.6981 ± 0.0018 |
+| amount_weighted_recall | 0.9931 ± 0.0007 |
+
+## So sánh mô hình (cùng CV 3 phần theo người dùng)
+
+| Mô hình | PR-AUC | Recall ≥ HIGH | FPR Berka | FPR ca dễ nhầm | LOSO kịch bản | ms/giao dịch | Giải thích |
+|---|---|---|---|---|---|---|---|
+| rules | 0.492 | 77.1% | 0.49% | 26.5% | 65.3% | 0.012 | yes (rule weights) |
+| logistic_regression | 0.9384 | 92.1% | 0.33% | 12.0% | 82.7% | 0.201 | yes (coefficients) |
+| mlp | 0.9558 | 93.0% | 0.23% | 12.5% | 87.0% | 0.171 | no (needs post-hoc explainer) |
+| lightgbm | 0.9645 | 92.2% | 0.11% | 8.5% | 89.5% | 0.163 | yes (exact TreeSHAP via pred_contrib) |
+
+## Hiệu chuẩn
+
+Brier isotonic 0.004391 · Platt 0.004303 → chọn **platt**. FPR theo tuổi lệch > 2 lần trung bình: không.
+
+## Kẻ gian thích nghi
+
+| Biến thể | Recall phiên tổng hợp (holdout) | Recall bộ ca thật |
+|---|---|---|
+| original | 93.1% | 88.0% |
+| hang_up | 90.1% | 88.0% |
+| split_3 | 89.3% | – |
+| old_account | 90.1% | 88.0% |
+| hang_up+old_account | 85.5% | 84.0% |
+
+## LLM / agent
+
+| Run | Agent | Split | Live | Model | Prompt | Chỉ số | Chi phí (USD) |
+|---|---|---|---|---|---|---|---|
+| 20261129-024003-coach-dev | coach | dev | False | – | coach.v2 | {'parse_exact': 1.0} | 0.0 |
+| 20261129-024004-guardian-dev | guardian | dev | False | – | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
+| 20261129-024136-perception-all | perception | all | False | – | rules | {} | 0.0 |
+| 20261129-024307-memory-all | memory | all | False | – | rules | {} | 0.0 |
+| 20261129-024330-coach-dev | coach | dev | False | – | coach.v2 | {'parse_exact': 1.0} | 0.0 |
+| 20261129-024331-guardian-dev | guardian | dev | False | – | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
+| 20261129-025314-guardian-dev | guardian | dev | True | gpt-6-luna | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.001208 |
+| 20261129-025353-guardian-dev | guardian | dev | True | gpt-6-luna | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
+
+## Phạm vi và bước tiếp theo
+
+- Hiện tại tín hiệu cuộc gọi / thiết bị là giả lập → khi MoMo triển khai: lấy từ SDK của app.
+- Hiện tại chưa có nhãn MoMo thật → khi triển khai: train lại từ phản hồi người thân và báo cáo lừa đảo.
+- Hiện tại giao dịch thường là Berka (ngân hàng Séc) + trọng số kiểu ví → khi triển khai: dùng lịch sử giao dịch ví thật.
+- Hiện tại danh sách cảnh báo là mục demo → khi triển khai: tích hợp nguồn chính thức (SIMO/NCSC).
+- Hiện tại model người nhận chỉ hơn fan-in rất ít trên AMLworld → khi triển khai: đặc trưng dòng tiền của chính ví.

@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, field_validator
 
 from app import assist as assist_mod
+from app import blacklist as blacklist_mod
 from app import coach as coach_mod
 from app.agents.context import ContextError
 from app.pii import pii_scrub
@@ -34,6 +35,7 @@ def score(req: ScoreRequest) -> ScoreResponse:
 class ExplainRequest(BaseModel):
     reason_codes: list[str]
     audience: Literal["user", "guardian"] = "user"
+    blacklist_source: str | None = None  # from /blacklist/check matches[].source
 
     @field_validator("reason_codes")
     @classmethod
@@ -46,7 +48,7 @@ class ExplainRequest(BaseModel):
 
 @app.post("/explain")
 def explain(req: ExplainRequest) -> dict:
-    return explain_mod.explain(req.reason_codes, req.audience)
+    return explain_mod.explain(req.reason_codes, req.audience, source=req.blacklist_source)
 
 
 class CoachQuestionsRequest(BaseModel):
@@ -116,3 +118,16 @@ def agents_feedback(req: AgentFeedback) -> dict:
     with FEEDBACK_PATH.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
     return {"ok": True}
+
+
+class BlacklistCheck(BaseModel):
+    identifiers: list[str]  # SHA-256 (base64url) of normalised identifiers, computed by api/
+
+
+_blacklist = blacklist_mod.LocalListProvider()
+
+
+@app.post("/blacklist/check")
+def blacklist_check(req: BlacklistCheck) -> dict:
+    """flagged -> api/ sets recipient_flagged (floor >= 80); under_review -> recipient_under_review (no floor)."""
+    return _blacklist.check(req.identifiers[:20])

@@ -98,7 +98,7 @@ def build_features(req: ScoreRequest) -> dict[str, float]:
         "topup_then_out": float(req.topup_last_30m > 0 and req.amount >= 0.8 * req.topup_last_30m),
         "recipient_account_age_days": float(req.recipient_account_age_days),
         "recipient_unique_senders_24h": float(req.recipient_unique_senders_24h),
-        "recipient_report_count": float(req.recipient_report_count),
+        "recipient_report_count": float(max(req.recipient_report_count, int(req.recipient_under_review))),
         "recipient_is_registered_org": float(req.recipient_is_registered_org),
         "recipient_risk": recipient_risk(req.recipient_unique_senders_24h, req.recipient_unique_receivers_24h,
                                          round(req.recipient_passthrough_ratio, 1)),

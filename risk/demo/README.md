@@ -61,3 +61,15 @@ curl -s localhost:8001/assist/chat -H 'content-type: application/json' \
 ```bash
 curl -s localhost:8001/agents/feedback -H 'content-type: application/json' -d '{"trace_id": "0d47b1363ec2", "rating": "down", "reason": "dài quá"}'
 ```
+
+## `/blacklist/check` (danh sách cảnh báo, chỉ lưu hash)
+Định danh **giả** dùng cho seed demo (đã có trong `data/blacklist.yaml`): `DEMOBANK:999000111`, `DEMOBANK:999000222` (scam), `DEMOBANK:999000333` (verifying), SĐT `+84900000999` (scam).
+```python
+import base64, hashlib
+h = base64.urlsafe_b64encode(hashlib.sha256("DEMOBANK:999000111".encode()).digest()).rstrip(b"=").decode()
+```
+```bash
+curl -s localhost:8001/blacklist/check -H 'content-type: application/json' -d "{\"identifiers\": [\"$H\"]}"
+# -> {"flagged": true, "under_review": false, "matches": [{"kind": "account", "source": "demo", "status": "scam", ...}]}
+```
+Thêm mục thật (chỉ từ nguồn công bố chính thức, nhập tay + link): `python -m data.blacklist_add "<STK>" account "<nguồn>" <url> scam|verifying`.

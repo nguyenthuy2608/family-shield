@@ -78,8 +78,11 @@ def _lower_first(s: str) -> str:
     return s[:1].lower() + s[1:]
 
 
-def template(codes: list[str], audience: str = "user") -> str:
+def template(codes: list[str], audience: str = "user", source: str | None = None) -> str:
     parts = [TEMPLATES[c].format(s=SUBJECT[audience]) for c in codes[:3]]
+    if source and "FLAGGED_RECIPIENT" in codes[:3]:  # Task 15: name the warning-list source
+        i = codes.index("FLAGGED_RECIPIENT")
+        parts[i] = parts[i].rstrip(".") + f" (nguồn: {source})."
     if len(parts) <= 2:
         return " ".join(parts)
     return f"{parts[0]} {parts[1].rstrip('.')}, và {_lower_first(parts[2])}"
@@ -97,12 +100,14 @@ def validate(msg: str, codes: list[str]) -> bool:
     return any(w in low for c in codes for w in KEYWORDS[c])
 
 
-def explain(codes: list[str], audience: str = "user", client=None) -> dict:
+def explain(codes: list[str], audience: str = "user", client=None, source: str | None = None) -> dict:
     """-> {message, reason_codes, source: cache|llm|template, llm_mode: live|template|cap_reached}"""
     base = {"reason_codes": codes}
     if not codes:
         return {**base, "message": "", "source": "template", "llm_mode": "template"}
-    tpl = template(codes, audience)
+    tpl = template(codes, audience, source)
+    if source and "FLAGGED_RECIPIENT" in codes:  # exact source wording: approved template, no rewrite
+        return {**base, "message": tpl, "source": "template", "llm_mode": "template"}
     cached = CACHE.get(cache_key(codes, audience))
     if cached and validate(cached, codes):
         return {**base, "message": cached, "source": "cache", "llm_mode": "live"}

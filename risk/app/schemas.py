@@ -28,6 +28,7 @@ class ScoreRequest(BaseModel):
     recipient_account_age_days: int = Field(default=365, ge=0)
     recipient_unique_senders_24h: int = Field(default=0, ge=0)
     recipient_report_count: int = Field(default=0, ge=0)
+    recipient_under_review: bool = False  # warning-list status 'verifying' (Task 15): counts as a report, no floor
     recipient_is_registered_org: bool = False  # school / merchant / organisation registered with the wallet (api/)
     recipient_unique_receivers_24h: int = Field(default=0, ge=0)  # distinct accounts the recipient paid in 24h
     recipient_passthrough_ratio: float = Field(default=0.0, ge=0, le=1)  # share of 24h inflow paid out again
