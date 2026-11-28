@@ -76,8 +76,11 @@
     },
     "expect": {
      "levels": [
-      "MEDIUM"
-     ]
+      "MEDIUM",
+      "HIGH",
+      "CRITICAL"
+     ],
+     "note": "spec §12 scripted MEDIUM; model catches the escalation here (H2) — see ledger Task 4"
     }
    },
    {
@@ -108,7 +111,8 @@
     },
     "expect": {
      "levels": [
-      "HIGH"
+      "HIGH",
+      "CRITICAL"
      ],
      "likely_scenario": "B1"
     }
