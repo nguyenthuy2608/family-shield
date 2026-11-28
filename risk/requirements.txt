@@ -2,3 +2,11 @@ fastapi==0.115.6
 uvicorn[standard]==0.34.0
 httpx==0.28.1
 pytest==8.3.4
+pydantic>=2.9,<3
+lightgbm==4.5.0
+scikit-learn==1.5.2
+pandas==2.2.3
+pyarrow==18.1.0
+pyyaml==6.0.2
+hypothesis==6.122.3
+openai==1.58.1

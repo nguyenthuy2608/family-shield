@@ -4,15 +4,29 @@ Format chung: JSON, tiền tính bằng VND (integer), thời gian ISO 8601.
 
 ## Risk service (`risk/`, owner: AI)
 
-### `POST /score`
+### `POST /score` (v1)
+`api/` gửi dữ liệu thô; `risk/` tự tính đặc trưng (`risk/app/schemas.py` là nguồn chuẩn). Bắt buộc: `at`, `amount`, `balance`; các trường khác có mặc định an toàn. Không gửi tên, SĐT, số tài khoản hay nội dung chuyển khoản.
 ```json
-// request
-{ "amount": 50000000, "balance": 52000000, "is_new_recipient": true,
-  "on_call": true, "remote_access_app": false, "hour": 22 }
+// request – cảnh 1 của demo
+{ "at": "2026-12-01T21:30:00+07:00",
+  "amount": 48500000, "balance": 50000000, "user_median_amount": 800000,
+  "is_new_recipient": true, "recipient_flagged": false,
+  "recipient_account_age_days": 3, "recipient_unique_senders_24h": 8, "recipient_report_count": 0,
+  "on_call": true, "remote_access_app": false, "pasted_account": true, "new_device": false,
+  "family_alert_24h": false, "note_risky_keyword": false, "topup_last_30m": 0,
+  "recent_to_recipient": [ { "amount": 500000, "at": "2026-12-01T20:10:00+07:00", "direction": "out" } ],
+  "coaching": { "coached": 0, "secrecy_requested": 0, "urgency_pressure": 0 } }
 // response
-{ "score": 85, "level": "CRITICAL",
-  "reason_codes": ["ON_CALL_DURING_TRANSFER", "NEW_RECIPIENT", "HIGH_AMOUNT_RATIO"] }
+{ "score": 91, "level": "CRITICAL",
+  "reason_codes": ["MULE_PATTERN", "ON_CALL_DURING_TRANSFER", "HIGH_AMOUNT_RATIO"],
+  "engine": "model", "model_version": "v1",
+  "contributions": { "MULE_PATTERN": 1.8, "ON_CALL_DURING_TRANSFER": 1.2, "HIGH_AMOUNT_RATIO": 0.9 },
+  "likely_scenario": { "code": "A1", "name": "Giả danh công an", "match": "high" } }
 ```
+- `recent_to_recipient`: các giao dịch giữa người dùng và **cùng người nhận** trong 24h trước `at` (`out` = người dùng chuyển đi, `in` = người nhận chuyển tới).
+- `topup_last_30m`: tổng tiền nạp vào ví trong 30 phút trước `at`.
+- `coaching`: kết quả AI hỏi lại (gửi lại `/score` sau khi người dùng trả lời ở mức HIGH).
+- `engine = "rules"` khi model không nạp được; hành vi phía `api/` giữ nguyên.
 
 | `level` | Score | Hệ thống làm gì (logic ở `api/`) |
 |---|---|---|
