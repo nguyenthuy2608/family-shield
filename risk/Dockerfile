@@ -5,7 +5,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
-COPY data/*.yaml data/*.json data/__init__.py data/
+COPY data/*.yaml data/*.json data/*.py data/
 COPY models/ models/
 ENV PYTHONUNBUFFERED=1
 EXPOSE 8001

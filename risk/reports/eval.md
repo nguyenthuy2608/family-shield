@@ -83,6 +83,15 @@ Brier isotonic 0.004391 · Platt 0.004303 → chọn **platt**. FPR theo tuổi 
 | old_account | 90.1% | 88.0% |
 | hang_up+old_account | 85.5% | 84.0% |
 
+## Gợi ý mức bảo vệ cá nhân hoá (Task 16, user holdout)
+
+289 người dùng; chia theo thời gian (2/3 lịch sử để gợi ý, 1/3 để đếm báo nhầm); recall trên phiên lừa chèn thử.
+
+| Cài đặt | Báo nhầm người thân / tháng | Recall phiên chèn | Tỷ lệ user > 1 báo nhầm/tháng |
+|---|---|---|---|
+| Mặc định theo nhóm tuổi | 0.005 | 89.3% | 0.0% |
+| Cá nhân hoá | 0.009 | 94.5% | 0.0% |
+
 ## LLM / agent
 
 | Run | Agent | Split | Live | Model | Prompt | Chỉ số | Chi phí (USD) |

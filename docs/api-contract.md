@@ -71,6 +71,9 @@ Body chung `{ "ctx": {case_id, role: "guardian", ctx_version, exp, data}, "sig":
 - Nguồn hiển thị: `/explain` nhận thêm `blacklist_source` (vd `matches[0].source`) → câu "Tài khoản nhận nằm trong danh sách cảnh báo (nguồn: …)"; ngữ cảnh trợ lý nhận `data.blacklist_source {source, status}`.
 - Danh sách chỉ lưu hash (`risk/data/blacklist.yaml`); mục demo có `source: demo`.
 
+### `POST /protection/suggest` (Task 16)
+Request `{ "member": {age_group: "45+|23-44|18-22", role}, "history_stats": {median_amount, transfers_per_month?, recurring_recipients?, new_recipients_per_month?}, "recent_history"?: [ScoreRequest, ...] (≤ 200, lịch sử chuyển của chính người đó) }` → `{ hold_minutes, auto_notify_level: "HIGH"|"CRITICAL", notify_min_amount, chain_alert, reasons: [...], expected_false_alerts_per_month, message, llm_mode }`. Luật nền theo nhóm tuổi; có `recent_history` thì chấm lại lịch sử bằng model và chèn thử phiên lừa để chọn cài đặt (≤ 1 báo nhầm/tháng, giữ ≥ 95% recall). Chỉ là **gợi ý**; người được bảo vệ chọn và đồng ý.
+
 ### `POST /agents/feedback`
 `{ "trace_id", "rating": "up|down", "reason"? }` → `{ "ok": true }`; `risk/` ghi không kèm PII.
 

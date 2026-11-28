@@ -9,6 +9,7 @@ from pydantic import BaseModel, field_validator
 from app import assist as assist_mod
 from app import blacklist as blacklist_mod
 from app import coach as coach_mod
+from app import protection as protection_mod
 from app.agents.context import ContextError
 from app.pii import pii_scrub
 from app import explain as explain_mod
@@ -131,3 +132,14 @@ _blacklist = blacklist_mod.LocalListProvider()
 def blacklist_check(req: BlacklistCheck) -> dict:
     """flagged -> api/ sets recipient_flagged (floor >= 80); under_review -> recipient_under_review (no floor)."""
     return _blacklist.check(req.identifiers[:20])
+
+
+class ProtectionSuggest(BaseModel):
+    member: dict
+    history_stats: dict = {}
+    recent_history: list[dict] | None = None  # ScoreRequest-shaped transfers of this member (<= 200)
+
+
+@app.post("/protection/suggest")
+def protection_suggest(req: ProtectionSuggest) -> dict:
+    return protection_mod.suggest(req.member, req.history_stats, (req.recent_history or [])[:200])

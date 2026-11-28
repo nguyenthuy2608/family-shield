@@ -1,0 +1,38 @@
+{
+ "rules": {
+  "pr_auc": 0.492,
+  "recall_high": 0.7711,
+  "fpr_high_real_berka": 0.00488,
+  "fpr_hard_negatives_mean": 0.265,
+  "loso_recall_mean": 0.6528,
+  "latency_ms_per_tx": 0.012,
+  "explainable": "yes (rule weights)"
+ },
+ "logistic_regression": {
+  "pr_auc": 0.9384,
+  "recall_high": 0.9208,
+  "fpr_high_real_berka": 0.00328,
+  "fpr_hard_negatives_mean": 0.1199,
+  "loso_recall_mean": 0.8274,
+  "latency_ms_per_tx": 0.201,
+  "explainable": "yes (coefficients)"
+ },
+ "mlp": {
+  "pr_auc": 0.9558,
+  "recall_high": 0.9296,
+  "fpr_high_real_berka": 0.00232,
+  "fpr_hard_negatives_mean": 0.1252,
+  "loso_recall_mean": 0.8703,
+  "latency_ms_per_tx": 0.171,
+  "explainable": "no (needs post-hoc explainer)"
+ },
+ "lightgbm": {
+  "pr_auc": 0.9645,
+  "recall_high": 0.922,
+  "fpr_high_real_berka": 0.00114,
+  "fpr_hard_negatives_mean": 0.0846,
+  "loso_recall_mean": 0.8953,
+  "latency_ms_per_tx": 0.163,
+  "explainable": "yes (exact TreeSHAP via pred_contrib)"
+ }
+}

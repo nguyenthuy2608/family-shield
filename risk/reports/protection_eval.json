@@ -1,0 +1,19 @@
+{
+ "users": 289,
+ "default": {
+  "false_alerts_per_month": 0.005,
+  "recall_injected": 0.893
+ },
+ "personalised": {
+  "false_alerts_per_month": 0.009,
+  "recall_injected": 0.945
+ },
+ "share_users_over_1_false_per_month": {
+  "default": 0.0,
+  "personalised": 0.0
+ },
+ "chosen_level": {
+  "HIGH": 1.0
+ },
+ "median_min_amount": 0
+}

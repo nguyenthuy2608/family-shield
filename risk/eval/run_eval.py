@@ -118,6 +118,13 @@ def report() -> str:
         cb = ada.get("case_bank", {})
         for k in ("original", "hang_up", "split_3", "old_account", "hang_up+old_account"):
             L.append(f"| {k} | {_pct(ada.get(k))} | {_pct(cb.get(k)) if k in cb else '–'} |")
+    prot = _load("protection_eval.json")
+    if prot:
+        L += ["", "## Gợi ý mức bảo vệ cá nhân hoá (Task 16, user holdout)", "",
+              f"{prot['users']} người dùng; chia theo thời gian (2/3 lịch sử để gợi ý, 1/3 để đếm báo nhầm); recall trên phiên lừa chèn thử.", "",
+              "| Cài đặt | Báo nhầm người thân / tháng | Recall phiên chèn | Tỷ lệ user > 1 báo nhầm/tháng |", "|---|---|---|---|",
+              f"| Mặc định theo nhóm tuổi | {prot['default']['false_alerts_per_month']} | {_pct(prot['default']['recall_injected'])} | {_pct(prot['share_users_over_1_false_per_month']['default'])} |",
+              f"| Cá nhân hoá | {prot['personalised']['false_alerts_per_month']} | {_pct(prot['personalised']['recall_injected'])} | {_pct(prot['share_users_over_1_false_per_month']['personalised'])} |"]
     if agents:
         L += ["", "## LLM / agent", "", "| Run | Agent | Split | Live | Model | Prompt | Chỉ số | Chi phí (USD) |", "|---|---|---|---|---|---|---|---|"]
         for r in agents[-8:]:

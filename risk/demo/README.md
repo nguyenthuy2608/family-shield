@@ -73,3 +73,12 @@ curl -s localhost:8001/blacklist/check -H 'content-type: application/json' -d "{
 # -> {"flagged": true, "under_review": false, "matches": [{"kind": "account", "source": "demo", "status": "scam", ...}]}
 ```
 Thêm mục thật (chỉ từ nguồn công bố chính thức, nhập tay + link): `python -m data.blacklist_add "<STK>" account "<nguồn>" <url> scam|verifying`.
+
+## `/protection/suggest` (gợi ý mức bảo vệ)
+```bash
+curl -s localhost:8001/protection/suggest -H 'content-type: application/json' \
+  -d '{"member": {"age_group": "45+", "role": "protected"}, "history_stats": {"median_amount": 800000}}'
+# -> {"hold_minutes": 15, "auto_notify_level": "CRITICAL", "notify_min_amount": 0, "chain_alert": false,
+#     "reasons": ["Nhóm tuổi 45+: tự báo người thân ở mức CRITICAL, giữ 15 phút."], "expected_false_alerts_per_month": 0.0, ...}
+```
+Gửi thêm `recent_history` (các request `/score` gần đây của người đó) để model cá nhân hoá ngưỡng.
