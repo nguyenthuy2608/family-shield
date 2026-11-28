@@ -165,7 +165,7 @@ Còn mở: thêm hậu tố cho tên sản phẩm (trùng repo `vynntk24411-crea
 ## Tài liệu tham khảo
 - [R1] MoMo, phát biểu CEO 12/05/2026 — [VnExpress](https://vnexpress.net/momo-dung-ai-quet-29-000-giao-dich-bat-thuong-moi-ngay-5078052.html)
 - [R2] [Báo Tin Tức – thủ đoạn giả danh công an](https://baotintuc.vn/thu-doan-gia-danh-cong-an-cao-buoc-rua-tien-van-khien-nhieu-nguoi-mat-tai-san-lon-post1403613.html)
-- [R3] Báo cáo research `momo-tech-contest/docs/research/family-shield-research.md`
+- [R3] [Báo cáo research](../../research/family-shield-research.md)
 - [R4] Luật 91/2025/QH15, NĐ 356/2025, NĐ 330/2026 (tổng hợp trong R3)
 - [R5] [Tuổi Trẻ 11/2026](https://tuoitre.vn/nhan-vien-ngan-hang-phat-hien-bat-thuong-cuu-cu-ba-khoi-mat-200-trieu-dong-100261111100636405.htm)
 - [R6] [Công an TP.HCM – VNeID giả](https://congan.com.vn/vu-an/phong-chong-toi-pham-tren-khong-gian-mang/cuoc-goi-cap-nhat-vneid-bay-lua-dao-nguoi-cao-tuoi_199323.html)
