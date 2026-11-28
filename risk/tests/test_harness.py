@@ -196,7 +196,8 @@ def test_compare_baselines_run_on_fixture(data):
         assert 0 <= res["pr_auc"] <= 1 and set(s.level) <= {"LOW", "MEDIUM", "HIGH", "CRITICAL"}
     Xn = drop_family(X, "device")
     assert (Xn[:, FEATURE_NAMES.index("on_call")] == 0).all()
-    assert set(ABLATION) == {"transaction", "chain", "recipient", "device", "family", "coaching", "user_behaviour"}
+    assert set(ABLATION) == {"transaction", "chain", "recipient", "device", "family", "coaching", "user_behaviour",
+                             "recipient_risk_only"}
 
 
 def test_calibration_compare_and_age_check(run):

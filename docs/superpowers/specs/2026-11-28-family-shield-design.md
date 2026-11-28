@@ -68,7 +68,9 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 | Hỏi lại | `coached`↑, `secrecy_requested`↑, `urgency_pressure`↑ |
 | Nội dung | `note_risky_keyword`↑ (cờ do `api/` tính; nội dung không rời `api/`) |
 
-**Ước lượng:** LightGBM nhị phân → hiệu chuẩn isotonic trên validation → $p_t$. Ngưỡng chọn theo tỷ lệ cảnh báo trên giao dịch bình thường: MEDIUM ≤ 3%, HIGH ≤ 1%, CRITICAL ≤ 0,2%; $s_t$ nội suy tuyến tính từng đoạn để các ngưỡng rơi vào 30/60/80.
+**Bổ sung 29/11 (Task 3d/18):** hành vi người dùng so với lịch sử của chính họ (`amount_vs_user_p90`↑, `amount_vs_user_max`↑, `hour_outside_user_pattern`↑, `velocity_7d_vs_30d`, `new_recipient_rate_30d`, `dormant_then_large`↑; `api/` gửi `user_*` tính từ lịch sử trước `at`), `recipient_is_registered_org`↓ (trường học/merchant/tổ chức đã đăng ký), `recipient_risk`↑ (model thứ hai train trên nhãn AMLworld từ số người gửi, số người nhận, tỷ lệ chuyển tiếp). Thêm ràng buộc ↑ cho `amount_vs_user_median` và `is_new_recipient` (cả hai có hướng rõ; thiếu ràng buộc thì model học "lạ nhưng vô hại" từ ca dễ nhầm).
+
+**Ước lượng:** LightGBM nhị phân → hiệu chuẩn isotonic trên validation → $p_t$. Ngưỡng chọn theo tỷ lệ cảnh báo trên giao dịch bình thường: MEDIUM ≤ 3%, HIGH ≤ 1% (đặt 0,5%), CRITICAL ≤ 0,2%; ngưỡng lấy trên điểm thô của model (đơn điệu với $p_t$), phân vị có trọng số theo tỷ lệ người nhận mới / tổ chức kiểu ví; $s_t$ nội suy tuyến tính từng đoạn để các ngưỡng rơi vào 30/60/80.
 
 **Sàn luật:** $s_t = \max(s^{model}_t, s^{floor}_t)$, trong `risk/app/floors.py`:
 - `recipient_flagged` → ≥ 80.
@@ -80,7 +82,9 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 
 **Giải thích:** SHAP TreeExplainer; đóng góp dương gộp theo bảng ánh xạ → tối đa 3 mã trong {`ON_CALL_DURING_TRANSFER`, `REMOTE_ACCESS_ACTIVE`, `NEW_RECIPIENT`, `HIGH_AMOUNT_RATIO`, `ESCALATING_CHAIN`, `FLAGGED_RECIPIENT`, `TOPUP_THEN_OUT`, `FAMILY_ALERT`, `LATE_NIGHT`, `UNUSUAL_AMOUNT`, `COACHING_SIGNS`, `NEW_RECIPIENT_ACCOUNT`, `MULE_PATTERN`, `REPORTED_RECIPIENT`, `NEW_DEVICE`}.
 
-**Tạo tác:** `risk/models/v1/{model.txt, features.json, thresholds.json, metrics.json}`; response trả `model_version`, `engine`. p95 < 100 ms.
+**Kịch bản giống nhất (29/11):** model multiclass LightGBM trên các dòng lừa (≥ 0,5 → high, 0,3–0,5 → medium), bảng luật dưới đây làm dự phòng.
+
+**Tạo tác:** `risk/models/v2/{model.txt, features.json, thresholds.json, calibration.json, scenario_model.txt, metrics.json}` (v1 giữ để so sánh), `risk/models/recipient_v1/`; response trả `model_version`, `engine`. p95 < 100 ms.
 
 **LLM** (không bao giờ quyết định rủi ro):
 - *Diễn giải:* viết lại template đã duyệt theo mã; validator (chỉ mã trong danh sách, không định danh, ≤ 2 câu), lỗi → template; sinh trước và cache.
@@ -113,6 +117,15 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 - Câu hỏi ngoài chủ đề → từ chối ngắn. Nội dung chat qua `pii_scrub()`.
 - Phần 1–3 sinh sẵn và cache theo (reason codes, kịch bản); chat là phần duy nhất gọi LLM trực tiếp. Lỗi/hết quota → hiện 1–3 từ template, ẩn chat.
 
+### 7c. Thiết kế agent (bổ sung 29/11; chi tiết `.superpowers/sdd/2026-11-28-risk-ai/addendum-all.md` Phần C, D)
+- **Runtime chung** `risk/app/agents/`: xác thực ngữ cảnh → perception → chọn skill → vòng tool chỉ đọc ≤ 3 → validator → template dự phòng → trace. Ba agent: `coach` (người được bảo vệ, mức HIGH), `guardian` (người thân), `aftercare` (sau khi đã chuyển).
+- **Ngữ cảnh ký:** `api/` xác thực, kiểm tra quyền và đồng ý, lọc dữ liệu rồi ký `HMAC-SHA256(AGENT_CONTEXT_SECRET, canonical_json(ctx))`, hạn 15 phút; sai/hết hạn → 401. Tool chỉ đọc `ctx` đã ký. `risk/` không lưu trạng thái; lịch sử chat do `api/` gửi (≤ 6 lượt, phần cũ được tóm tắt), không có bộ nhớ dài hạn về cá nhân.
+- **Prompt có phiên bản** (`prompts/<agent>.vN.md`, `AGENT_PROMPT_VERSION` để rollback); nội dung người dùng bọc `<untrusted_user_content>`. Validator: trích dẫn phải là id của tool trong lượt đó; không dãy ≥ 8 chữ số, số/đường dẫn ngoài knowledge, kết luận "an toàn"/"chắc chắn lừa đảo", kịch bản khác, số tiền khi chưa đồng ý, id hay mã kịch bản thô.
+- **Perception:** chuẩn hoá teencode/không dấu (`data/vi_normalize.yaml`), ý định, `coached_cues`, hoảng loạn → skill `urgent_safety`, mơ hồ → hỏi lại 1 câu; xin gặp người thật / hoảng loạn / X1 → `escalated`.
+- **Minh bạch:** lượt đầu có dòng "Mình là trợ lý AI của Family Shield, có thể sai…"; mọi phản hồi có `llm_mode: live|template|cap_reached`; nội dung chat không dùng để train; 👍/👎 qua `POST /agents/feedback`.
+- **Ngân sách:** `gpt-6-luna`, `reasoning_effort=none`, timeout 4 s, cache theo (prompt_version, model, hash input), `LLM_DAILY_CAP`; mục tiêu p95 ≤ 3 s mỗi lượt.
+- **Ngoài phạm vi 03/12 (hướng phát triển):** ảnh chụp tin nhắn và giọng nói, dashboard giám sát agent, A/B test prompt, tổng đài viên thật, xác minh quan hệ gia đình.
+
 ## 8. Dữ liệu
 **Dữ liệu bán thật:** giao dịch bình thường là **giao dịch thật** của 4.500 tài khoản Berka (90 ngày cuối, đổi sang VND bằng hệ số chung để trung vị lệnh chuyển = 500.000 đ); đặc trưng người nhận lấy mẫu từ phân phối thực nghiệm của IBM AMLworld (§8.3); phiên lừa chèn vào ~1,5% người dùng; seed cố định. Chia 70/15/15 **theo người dùng**. Nhãn $y=1$ cho mọi bước của một phiên lừa; nhiễu nhãn 2%. Nhiễu: 1% giao dịch thường có `on_call`; 3% có `pasted_account`; 30% phiên A1 không có cuộc gọi; hard negatives ≈ 3%. Danh sách cảnh báo giả lập chứa 40% tài khoản lừa. Tài khoản nhận của kẻ gian: 60% mở dưới 7 ngày, nhận từ nhiều người gửi trong 24h, 30% đã bị báo cáo (`assumption: true`). Phiên lừa có `new_device` ở 15% (A2 cao hơn). Hạn mức ví giả định 100 triệu/tháng (TT 40, **cần kiểm tra**). Ghi `risk/data/DATA_CARD.md`.
 
@@ -130,6 +143,8 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 | X1 | "Bắt cóc online": con bị cô lập, cha mẹ chuyển tiền | Từ tài khoản cha mẹ, 100 triệu–1,2 tỷ, nhiều lần | `family_alert_24h`, mới, số tiền lớn | [R13] |
 
 Hard negatives: học phí đầu kỳ (người nhận đã biết); tiền gửi con hằng tháng; mừng cưới/phúng viếng (số tròn, người nhận mới); hụi/họ (định kỳ, tăng nhẹ); mua online lần đầu; đang gọi cho người nhà trong khi chuyển cho chính người đó.
+
+**Cập nhật 29/11 (theo Giả định 1 của plan):** cửa sổ Berka là **365 ngày** cuối (68.769 lệnh chuyển đi của 3.545 tài khoản); phiên lừa chèn vào 25% người dùng khi train (mặc định generator vẫn 1,5%; mức cảnh báo theo phân vị trên giao dịch thường nên recall/FPR không phụ thuộc tỷ lệ này); mỗi tín hiệu kỳ vọng của kịch bản bật theo xác suất riêng; Berka được bù để giống ví P2P bằng trọng số (20% người nhận mới, 20% tổ chức) và nhiễu (tiền qua lại, chia nhỏ, dán STK, nạp trước khi chuyển). AMLworld dùng cho fan-in, số người nhận, tỷ lệ chuyển tiếp và nhãn của model rủi ro người nhận; tuổi tài khoản vẫn tổng hợp vì AMLworld chỉ phủ ~18 ngày. Đầy đủ giả định: `risk/data/DATA_CARD.md`.
 
 **8.3 Dataset công khai** (dữ liệu gốc để ngoài repo; Berka và AMLworld đã tải ngày 28/11/2026; PaySim, TabFormer chỉ tham khảo):
 | Dataset | Dùng cho | Giấy phép |
@@ -180,10 +195,13 @@ Nguyên tắc tối thiểu hoá theo chặng:
 - Mới ở `risk/`: `POST /coach/questions`, `POST /coach/parse`, `POST /assist/brief` (phần 1–3, cache), `POST /assist/chat`. Mới ở `api/`: `POST /transfers/{id}/coach`, `POST /demo/sessions`, `GET /verifications/{id}/assist`, `POST /verifications/{id}/assist/chat` (api kiểm tra quyền người bảo vệ và lọc theo đồng ý trước khi gọi `risk/`).
 - `confirm` khi `HELD` chỉ sau `hold_until`.
 
+- **Bổ sung 29/11:** `/score` nhận thêm `recipient_is_registered_org`, `recipient_unique_receivers_24h`, `recipient_passthrough_ratio`, `user_tx_count_7d/30d`, `user_amount_p90_90d`, `user_max_amount_90d`, `user_usual_hours`, `days_since_last_out`, `user_new_recipients_30d` (đều tuỳ chọn). Mới ở `risk/`: `POST /explain`, `POST /agents/feedback`; `/assist/*` nhận `{ctx, sig}` đã ký. Hợp đồng chuẩn: `docs/api-contract.md`.
+
 ## 12. Demo
 - **Cảnh 1 (Con → Mẹ):** Mẹ đang gọi, chuyển 50 triệu tới tài khoản mở 3 ngày, đã nhận từ 8 người lạ trong 24h → CRITICAL (mã có `MULE_PATTERN`), giữ → Con đi làm nhận thông báo, trợ lý giải thích "giống chiêu giả danh công an" và gợi ý 3 câu hỏi → Con gọi, chọn "Lừa đảo" → Mẹ huỷ.
 - **Cảnh 2 (Mẹ → Con):** Con SV đã nhận 50k "hoa hồng"; chuyển 500k (LOW/MEDIUM) → 1,5 triệu (MEDIUM) → 4 triệu (HIGH) → hỏi lại, trả lời "Có người hướng dẫn" → CRITICAL → Mẹ nhận thông báo → Con huỷ.
 - Lệch mức kỳ vọng → chỉnh generator/hiệu chuẩn, không viết luật riêng cho demo.
+- **Kết quả model v2 (29/11):** cảnh 1 → CRITICAL, A1; cảnh 2: 500k → MEDIUM, **1,5 triệu → CRITICAL** (đặc trưng chuỗi bắt task scam sớm hơn kịch bản – H2), 4 triệu → CRITICAL. Demo cảnh 2 giữ tiền ở bước 1,5 triệu; bước hỏi lại trình diễn ở bước 4 triệu (trả lời "Có" giữ CRITICAL). Demo gửi kèm lịch sử 90 ngày của persona (`risk/demo/scenes.json`).
 
 ## 13. Ưu tiên và câu hỏi mở
 Không cắt: model + đặc trưng chuỗi, giữ + tự báo, 2 cảnh demo, các chỉ số chính. Cắt theo thứ tự: (1) ô gõ tự do khi hỏi lại; (2) ô chat của trợ lý người thân (giữ phần giải thích, thẻ kịch bản, gợi ý khi gọi); (3) hiển thị SHAP trên UI; (4) ablation và hiệu chuẩn; (5) LLM diễn giải → template; (6) danh sách lịch sử.

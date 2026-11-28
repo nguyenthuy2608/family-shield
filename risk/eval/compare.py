@@ -34,6 +34,7 @@ ABLATION = {
     "device": {"on_call": 0, "remote_access_app": 0, "pasted_account": 0, "new_device": 0},
     "family": {"family_alert_24h": 0},
     "coaching": {"coached": 0, "secrecy_requested": 0, "urgency_pressure": 0, "note_risky_keyword": 0},
+    "recipient_risk_only": {"recipient_risk": 0.0027},  # Task 18: with vs without the AMLworld recipient model
     "user_behaviour": {"amount_vs_user_p90": 1, "amount_vs_user_max": 1, "hour_outside_user_pattern": 0,
                        "velocity_7d_vs_30d": 1, "new_recipient_rate_30d": 0, "dormant_then_large": 0},
 }
