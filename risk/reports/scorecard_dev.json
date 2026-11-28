@@ -1,71 +1,71 @@
 {
- "pr_auc": 0.9361,
- "recall_at_1pct": 0.9441,
+ "pr_auc": 0.9352,
+ "recall_at_1pct": 0.9309,
  "recall_by_scenario": {
-  "A1": 0.9832,
+  "A1": 0.9609,
   "A2": 0.9823,
-  "A3": 1.0,
-  "A4": 0.9406,
+  "A3": 0.9878,
+  "A4": 0.9307,
   "B1": 1.0,
   "B2": 0.9048,
   "B3": 1.0,
-  "B4": 0.7952,
+  "B4": 0.7711,
   "X1": 0.9872
  },
- "recall_a1_no_call": 0.9667,
- "fpr_high_real_berka": 0.00643,
- "fpr_high_wallet_weighted": 0.00808,
+ "recall_a1_no_call": 0.9167,
+ "fpr_high_real_berka": 0.00633,
+ "fpr_high_wallet_weighted": 0.00692,
  "fpr_high_hard_negatives": {
-  "N1": 0.8061,
-  "N2": 0.4137,
-  "N3": 0.094,
-  "N4": 0.3017,
-  "N5": 0.0541,
-  "N6": 0.1725
+  "N1": 0.449,
+  "N2": 0.2374,
+  "N3": 0.047,
+  "N4": 0.2068,
+  "N5": 0.0372,
+  "N6": 0.1479
  },
  "fpr_high_by_age": {
   "18-22": 0.00759,
-  "23-44": 0.00595,
-  "45+": 0.00661
+  "23-44": 0.00566,
+  "45+": 0.00665
  },
  "b1_step_caught_median": 1.0,
- "b1_loss_before_caught_frac": 0.0086,
- "brier": 0.00648,
- "likely_scenario_acc": 0.3426,
- "fpr_hard_negatives_mean": 0.307,
- "scenario_acc": 0.3231,
+ "b1_loss_before_caught_frac": 0.0078,
+ "brier": 0.00676,
+ "likely_scenario_acc": 0.3476,
+ "fpr_hard_negatives_mean": 0.1875,
+ "scenario_acc": 0.3244,
  "recall_by_n_signals": {
-  "0": 0.75,
-  "1": 0.958,
-  "2": 0.9917,
-  ">=3": 1.0
+  "0": 0.7368,
+  "1": 0.9412,
+  "2": 0.9833,
+  ">=3": 0.9956
  },
  "n_rows": 62414,
  "n_scam_sessions": 780,
  "loso_recall": {
-  "A1": 0.9832,
+  "A1": 0.9721,
   "A2": 0.9558,
-  "A3": 0.9878,
-  "A4": 0.8812,
+  "A3": 0.9756,
+  "A4": 0.802,
   "B1": 0.9898,
-  "B2": 0.9048,
+  "B2": 0.9524,
   "B3": 1.0,
   "B4": 0.7711,
   "X1": 0.9744
  },
- "loso_recall_mean": 0.9387,
+ "loso_recall_mean": 0.9326,
  "loso_signal_family": {
-  "device": 0.924,
-  "chain": 0.956,
-  "recipient": 0.928,
-  "family": 0.968
+  "device": 0.916,
+  "chain": 0.936,
+  "recipient": 0.92,
+  "family": 0.972
  },
- "loso_signal_family_recall": 0.944,
- "case_bank_recall_high": 0.84,
+ "loso_signal_family_recall": 0.936,
+ "case_bank_recall_high": 0.8,
  "case_bank_n": 25,
- "case_bank_adaptive_recall": 0.82,
- "latency_p50_ms": 4.26,
- "latency_p95_ms": 7.15,
+ "case_bank_adaptive_recall": 0.76,
+ "latency_p50_ms": 3.78,
+ "latency_p95_ms": 6.82,
  "gates": {
   "a1_recall": true,
   "fpr": true,
@@ -74,12 +74,11 @@
  },
  "saturated": true,
  "saturated_metrics": [
-  "recall_by_scenario.A3",
   "recall_by_scenario.B1",
   "recall_by_scenario.B3"
  ],
- "primary": 0.6891,
+ "primary": 0.7011,
  "benchmark_version": "v2",
  "split": "dev",
- "run_id": "20261129-011022-v2-amount-overlap"
+ "run_id": "20261129-011537-hn-weight3"
 }

@@ -88,7 +88,10 @@ def test_normal_new_recipient_weights_hit_target_share():
     new = np.array([r["is_new_recipient"] for r in df.request])
     share = w[normal & new].sum() / w[normal].sum()
     assert abs(share - TARGET_NEW_RECIPIENT_SHARE) < 1e-6
-    assert (w[~normal] == 1).all()
+    from train.train import HARD_NEG_WEIGHT
+    hard = df.scenario.str.startswith("N").values
+    assert (w[hard] == HARD_NEG_WEIGHT).all()
+    assert (w[~normal & ~hard] == 1).all()
 
 
 def test_weighted_quantile():

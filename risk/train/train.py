@@ -25,6 +25,7 @@ TRAIN_SCAM_USER_FRAC = 0.25  # see ledger ruling: recall/FPR gates do not depend
 # Berka pays fixed payees (0.9% of transfers go to a new recipient); a P2P wallet is assumed at 20%.
 # Real normal rows to new recipients are re-weighted to that share (importance weighting, DATA_CARD).
 TARGET_NEW_RECIPIENT_SHARE = 0.20
+HARD_NEG_WEIGHT = 3.0  # N1-N6 are ~0.5% of rows each; up-weighted so the model learns them (Task 3c)
 
 
 def sample_weights(df: pd.DataFrame) -> np.ndarray:
@@ -35,6 +36,7 @@ def sample_weights(df: pd.DataFrame) -> np.ndarray:
     if n_new and n_old:
         t = TARGET_NEW_RECIPIENT_SHARE
         w[normal & new] = t * n_old / ((1 - t) * n_new)
+    w[df.scenario.str.startswith("N").values] = HARD_NEG_WEIGHT
     return w
 
 

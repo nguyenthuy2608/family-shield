@@ -9,3 +9,4 @@ risk/data/generated/
 *.pkl
 .DS_Store
 risk/reports/traces/
+risk/.cache/
