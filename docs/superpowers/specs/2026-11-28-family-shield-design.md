@@ -86,6 +86,33 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 - *Diễn giải:* viết lại template đã duyệt theo mã; validator (chỉ mã trong danh sách, không định danh, ≤ 2 câu), lỗi → template; sinh trước và cache.
 - *Hỏi lại (HIGH):* soạn 2–3 câu theo mã; parse trả lời → `coached`, `secrecy_requested`, `urgency_pressure` theo JSON schema; chỉ tăng; lỗi/hết quota → bộ câu cố định, nút Có → 1. Nếu $s_t$ mới ≥ 80 → CRITICAL.
 
+### 7b. Trợ lý cho người thân (agent)
+**Mục đích:** khi nhận cảnh báo, người thân hiểu **vì sao** giao dịch rủi ro và biết hỏi gì khi gọi kiểm tra, trước khi chọn Lừa đảo / An toàn / Chưa rõ.
+
+**Kích hoạt:** người bảo vệ mở một yêu cầu xác minh (CRITICAL tự báo, hoặc HIGH khi người dùng nhờ).
+
+**Đầu ra trên màn xác minh:**
+1. *Vì sao rủi ro* (tự sinh, 2–3 câu): diễn giải reason codes + kịch bản giống nhất, ví dụ "Mẹ đang nghe điện thoại trong lúc chuyển gần hết số dư cho tài khoản mới mở 3 ngày. Mẫu này giống chiêu giả danh công an."
+2. *Thẻ kịch bản:* tên kịch bản, dấu hiệu nhận biết, khuyến cáo chính thức, link nguồn (từ `scenarios.yaml`).
+3. *Gợi ý khi gọi:* 3 câu hỏi kiểm tra theo kịch bản.
+4. *Hỏi trợ lý:* ô chat để người thân hỏi thêm ("Có nên gọi cho mẹ ngay không?").
+
+**Kịch bản giống nhất** (`likely_scenario`): `risk/` tính tất định từ reason codes và đặc trưng theo bảng luật (vd `ON_CALL_DURING_TRANSFER` + `HIGH_AMOUNT_RATIO` + `NEW_RECIPIENT` → A1; `ESCALATING_CHAIN` + `inbound_bait` → B1; `REMOTE_ACCESS_ACTIVE` → A2; `FAMILY_ALERT` → X1), kèm độ khớp. Không khớp → "Không rõ kịch bản", chỉ giải thích theo mã.
+
+**Vòng agent:** LLM với tool **chỉ đọc**, tối đa 3 lượt gọi tool mỗi câu trả lời:
+| Tool | Trả về |
+|---|---|
+| `get_alert(verification_id)` | Mức, điểm, reason codes, `likely_scenario`, số tiền (nếu được đồng ý), người nhận đã che, tổng hợp người nhận (tuổi tài khoản theo khoảng, số lần bị báo cáo) |
+| `get_scenario_guide(code)` | Mô tả, dấu hiệu, khuyến cáo chính thức, nguồn |
+| `get_call_script(codes, scenario)` | 3 câu hỏi kiểm tra |
+
+**Giới hạn:**
+- Chỉ đọc; không đổi trạng thái giao dịch, không thay người thân chọn phản hồi.
+- Chỉ thấy dữ liệu trong phạm vi người được bảo vệ đã đồng ý chia sẻ cho người thân đó.
+- Mọi câu khẳng định phải dựa trên kết quả tool; validator chặn câu nhắc mã hoặc kịch bản không có trong `get_alert`, lỗi → template.
+- Câu hỏi ngoài chủ đề → từ chối ngắn. Nội dung chat qua `pii_scrub()`.
+- Phần 1–3 sinh sẵn và cache theo (reason codes, kịch bản); chat là phần duy nhất gọi LLM trực tiếp. Lỗi/hết quota → hiện 1–3 từ template, ẩn chat.
+
 ## 8. Dữ liệu
 **Sinh:** 3.000 người dùng × 60 ngày ≈ 120k giao dịch; tỷ lệ lừa ≈ 1,5%; seed cố định. Chia 70/15/15 **theo người dùng**. Nhãn $y=1$ cho mọi bước của một phiên lừa. Hồ sơ bình thường lấy từ `normal_profile.json` (§8.3). Nhiễu: 1% giao dịch thường có `on_call`; 3% có `pasted_account`; 30% phiên A1 không có cuộc gọi; hard negatives ≈ 3%. Danh sách cảnh báo giả lập chứa 40% tài khoản lừa. Tài khoản nhận của kẻ gian: 60% mở dưới 7 ngày, nhận từ nhiều người gửi trong 24h, 30% đã bị báo cáo (`assumption: true`). Phiên lừa có `new_device` ở 15% (A2 cao hơn). Hạn mức ví giả định 100 triệu/tháng (TT 40, **cần kiểm tra**). Ghi `risk/data/DATA_CARD.md`.
 
@@ -128,6 +155,7 @@ Loại: J.P. Morgan synthetic (giấy phép theo dự án), IEEE-CIS (luật cu�
 | Hiệu chuẩn | Biểu đồ reliability, Brier score |
 | Latency | p50/p95 của `/score` |
 | LLM | Tỷ lệ qua validator; độ chính xác parse trên 40 câu trả lời viết tay (có/không dấu, lảng tránh) |
+| Trợ lý người thân | Trên 30 cảnh báo mẫu: tỷ lệ câu có căn cứ (mọi khẳng định khớp kết quả tool) = 100%; `likely_scenario` đúng so với nhãn kịch bản; từ chối đúng với 10 câu ngoài chủ đề / prompt injection |
 
 **Cổng merge:** recall A1 ≥ 90%; FPR ≥ HIGH trên giao dịch bình thường ≤ 1%; parse LLM ≥ 90% (không đạt → chỉ dùng nút Có/Không).
 
@@ -141,22 +169,24 @@ Nguyên tắc tối thiểu hoá theo chặng:
 | api → risk | `user_ref`, `recipient_ref` = HMAC-SHA256(`PII_SALT`, id); số tiền, số dư, thời gian, cờ | Tên, SĐT, số tài khoản, nội dung chuyển khoản |
 | risk → LLM | Mã, số tiền làm tròn, nhóm tuổi, trả lời đã qua `pii_scrub()` | Mọi định danh, kể cả `*_ref` |
 | api → người thân | Theo đồng ý: số tiền, tên người nhận dạng `N*** V** A`, 4 số cuối | Số tài khoản đầy đủ, nội dung |
+| Trợ lý → LLM | Kết quả tool (đã giới hạn theo đồng ý), câu hỏi của người thân đã qua `pii_scrub()` | Tên, SĐT, số tài khoản của cả hai bên |
 | Log | `*_ref`, mã, mức | PII thô |
 
 `pii_scrub()` (`risk/app/pii.py`): SĐT VN → `[SĐT]`; 8–19 chữ số → `[STK]`; CCCD 12 số → `[CCCD]`; email, URL; cụm viết hoa sau xưng hô (anh, chị, chú, cô, em, ông, bà) → `[TÊN]`; cắt 200 ký tự. Payload LLM dựng từ whitelist trường. Test: unit theo mẫu; property test chèn SĐT/STK ngẫu nhiên → đầu ra không còn dãy ≥ 8 chữ số; test whitelist. LLM dùng gói trả phí không train trên dữ liệu.
 
 ## 11. Thay đổi contract
 - `POST /score` thêm: `recipient_flagged`, `recipient_account_age_days`, `recipient_unique_senders_24h`, `recipient_report_count`, `new_device`, `pasted_account`, `user_median_amount`, `recent_to_recipient[] {amount, at, direction}`, `topup_last_30m`, `family_alert_24h`, `note_risky_keyword`, `coaching {coached, secrecy_requested, urgency_pressure}`. Trả thêm: `engine`, `model_version`, `contributions`.
-- Mới ở `risk/`: `POST /coach/questions`, `POST /coach/parse`. Mới ở `api/`: `POST /transfers/{id}/coach`, `POST /demo/sessions`.
+- `/score` trả thêm `likely_scenario {code, match}`.
+- Mới ở `risk/`: `POST /coach/questions`, `POST /coach/parse`, `POST /assist/brief` (phần 1–3, cache), `POST /assist/chat`. Mới ở `api/`: `POST /transfers/{id}/coach`, `POST /demo/sessions`, `GET /verifications/{id}/assist`, `POST /verifications/{id}/assist/chat` (api kiểm tra quyền người bảo vệ và lọc theo đồng ý trước khi gọi `risk/`).
 - `confirm` khi `HELD` chỉ sau `hold_until`.
 
 ## 12. Demo
-- **Cảnh 1 (Con → Mẹ):** Mẹ đang gọi, chuyển 50 triệu tới tài khoản mở 3 ngày, đã nhận từ 8 người lạ trong 24h → CRITICAL (mã có `MULE_PATTERN`), giữ → Con đi làm nhận thông báo, chọn "Lừa đảo" → Mẹ huỷ.
+- **Cảnh 1 (Con → Mẹ):** Mẹ đang gọi, chuyển 50 triệu tới tài khoản mở 3 ngày, đã nhận từ 8 người lạ trong 24h → CRITICAL (mã có `MULE_PATTERN`), giữ → Con đi làm nhận thông báo, trợ lý giải thích "giống chiêu giả danh công an" và gợi ý 3 câu hỏi → Con gọi, chọn "Lừa đảo" → Mẹ huỷ.
 - **Cảnh 2 (Mẹ → Con):** Con SV đã nhận 50k "hoa hồng"; chuyển 500k (LOW/MEDIUM) → 1,5 triệu (MEDIUM) → 4 triệu (HIGH) → hỏi lại, trả lời "Có người hướng dẫn" → CRITICAL → Mẹ nhận thông báo → Con huỷ.
 - Lệch mức kỳ vọng → chỉnh generator/hiệu chuẩn, không viết luật riêng cho demo.
 
 ## 13. Ưu tiên và câu hỏi mở
-Không cắt: model + đặc trưng chuỗi, giữ + tự báo, 2 cảnh demo, các chỉ số chính. Cắt theo thứ tự: (1) ô gõ tự do khi hỏi lại; (2) hiển thị SHAP trên UI; (3) ablation và hiệu chuẩn; (4) LLM diễn giải → template; (5) danh sách lịch sử.
+Không cắt: model + đặc trưng chuỗi, giữ + tự báo, 2 cảnh demo, các chỉ số chính. Cắt theo thứ tự: (1) ô gõ tự do khi hỏi lại; (2) ô chat của trợ lý người thân (giữ phần giải thích, thẻ kịch bản, gợi ý khi gọi); (3) hiển thị SHAP trên UI; (4) ablation và hiệu chuẩn; (5) LLM diễn giải → template; (6) danh sách lịch sử.
 
 Còn mở: thêm hậu tố cho tên sản phẩm (trùng repo `vynntk24411-creator/family-shield`)?
 
