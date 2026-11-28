@@ -1,0 +1,79 @@
+import json
+
+import pytest
+from hypothesis import given, settings, strategies as st
+
+from app import scorer
+from app.features import FEATURE_NAMES, MONOTONE
+from app.model import RiskModel, try_load
+from app.schemas import ScoreRequest
+from data.generate import generate, split_by_user
+from tests.conftest import FANIN, make_berka_like
+from train.train import train
+
+FILES = {"model.txt", "features.json", "calibration.json", "thresholds.json"}
+
+
+@pytest.fixture(scope="module")
+def model_dir(tmp_path_factory):
+    d = tmp_path_factory.mktemp("model")
+    df = generate(make_berka_like(n_accounts=300), FANIN, seed=11, demo_copies=5, scam_user_frac=0.3)
+    tr, va, _ = split_by_user(df, seed=11)
+    train(tr, va, d, version="test")
+    return d
+
+
+def test_artifacts_written(model_dir):
+    assert FILES <= {p.name for p in model_dir.iterdir()}
+    th = json.loads((model_dir / "thresholds.json").read_text())
+    assert th["raw"][0] < th["raw"][1] < th["raw"][2]
+    assert json.loads((model_dir / "features.json").read_text())["features"] == FEATURE_NAMES
+
+
+def test_predict_range_and_contrib(model_dir):
+    m = RiskModel.load(model_dir)
+    f = {n: 0.0 for n in FEATURE_NAMES}
+    score, contrib = m.predict(f)
+    assert 0 <= score <= 100
+    assert set(contrib) == set(FEATURE_NAMES)
+    assert m.version == "test"
+
+
+_m = None
+
+
+def _model(model_dir):
+    global _m
+    _m = _m or RiskModel.load(model_dir)
+    return _m
+
+
+feature_values = st.fixed_dictionaries({n: st.floats(0, 50) for n in FEATURE_NAMES})
+
+
+@settings(max_examples=150, deadline=None)
+@given(f=feature_values, name=st.sampled_from([n for n, s in MONOTONE.items() if s != 0]), bump=st.floats(0.01, 100))
+def test_monotone_features_never_lower_score(model_dir, f, name, bump):
+    m = _model(model_dir)
+    before, _ = m.predict(f)
+    g = dict(f)
+    g[name] = f[name] + bump * MONOTONE[name]
+    after, _ = m.predict(g)
+    assert after >= before
+
+
+def test_corrupt_model_falls_back_to_rules(model_dir, tmp_path, monkeypatch):
+    for p in model_dir.iterdir():
+        (tmp_path / p.name).write_bytes(p.read_bytes())
+    (tmp_path / "model.txt").write_text("garbage", encoding="utf-8")
+    m = try_load(tmp_path)
+    assert m is None
+    monkeypatch.setattr(scorer, "_model", m)
+    r = scorer.score_request(ScoreRequest(at="2026-12-01T10:00:00", amount=300_000, balance=5_000_000))
+    assert r.engine == "rules"
+
+
+def test_scorer_uses_model_when_loaded(model_dir, monkeypatch):
+    monkeypatch.setattr(scorer, "_model", RiskModel.load(model_dir))
+    r = scorer.score_request(ScoreRequest(at="2026-12-01T10:00:00", amount=300_000, balance=5_000_000))
+    assert r.engine == "model" and r.model_version == "test"

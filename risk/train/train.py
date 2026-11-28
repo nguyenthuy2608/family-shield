@@ -1,0 +1,83 @@
+"""Train LightGBM (monotone) on semi-real data -> risk/models/<version>/.
+
+python -m train.train  (needs BERKA_DIR; fan-in from committed data/aml_fanin.json)
+"""
+import json
+import os
+import sys
+from pathlib import Path
+
+import lightgbm as lgb
+import numpy as np
+import pandas as pd
+from sklearn.isotonic import IsotonicRegression
+
+from app.features import FEATURE_NAMES, MONOTONE, build_features
+from app.model import MODEL_DIR
+from app.schemas import ScoreRequest
+
+ALERT_RATES = {"MEDIUM": 0.03, "HIGH": 0.01, "CRITICAL": 0.002}  # spec §7, on normal transfers
+PARAMS = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in_leaf=20, feature_fraction=0.9,
+              bagging_fraction=0.9, bagging_freq=1, lambda_l2=1.0, monotone_constraints_method="advanced",
+              verbose=-1, seed=0, deterministic=True, num_threads=4)
+SEED = 42
+TRAIN_SCAM_USER_FRAC = 0.25  # see ledger ruling: recall/FPR gates do not depend on prevalence
+
+
+def featurize(df: pd.DataFrame) -> np.ndarray:
+    return np.array([[v for v in build_features(ScoreRequest(**r)).values()] for r in df.request], dtype=float)
+
+
+def thresholds(raw_normal: np.ndarray, raw_all: np.ndarray) -> list[float]:
+    t = [float(np.quantile(raw_normal, 1 - ALERT_RATES[k])) for k in ("MEDIUM", "HIGH", "CRITICAL")]
+    for i in (1, 2):  # strictly increasing even with ties
+        t[i] = max(t[i], t[i - 1] + 1e-6)
+    lo = min(float(raw_all.min()), t[0] - 1.0)
+    hi = max(float(raw_all.max()), t[2] + 1.0)
+    return [lo, *t, hi]
+
+
+def train(train_df: pd.DataFrame, val_df: pd.DataFrame, out_dir: str | Path, version: str = "v1",
+          params: dict | None = None, X_train=None, X_val=None) -> dict:
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    X_tr = featurize(train_df) if X_train is None else X_train
+    X_va = featurize(val_df) if X_val is None else X_val
+    p = {**PARAMS, **(params or {}), "monotone_constraints": [MONOTONE[n] for n in FEATURE_NAMES]}
+    dtr = lgb.Dataset(X_tr, train_df.label.values, feature_name=FEATURE_NAMES, free_raw_data=False)
+    dva = lgb.Dataset(X_va, val_df.label.values, reference=dtr)
+    booster = lgb.train(p, dtr, num_boost_round=2000, valid_sets=[dva],
+                        callbacks=[lgb.early_stopping(100, verbose=False)])
+
+    raw_va = booster.predict(X_va, raw_score=True)
+    iso = IsotonicRegression(out_of_bounds="clip", y_min=0, y_max=1).fit(raw_va, val_df.label.values)
+    knots = thresholds(raw_va[(val_df.scenario == "normal").values], raw_va)
+
+    booster.save_model(str(out / "model.txt"))
+    (out / "features.json").write_text(json.dumps({"version": version, "features": FEATURE_NAMES,
+                                                   "monotone": MONOTONE}, indent=1), encoding="utf-8")
+    (out / "thresholds.json").write_text(json.dumps({"alert_rates": ALERT_RATES, "raw": knots[1:4], "knots": knots,
+                                                     "scores": [0, 30, 60, 80, 100]}, indent=1), encoding="utf-8")
+    (out / "calibration.json").write_text(json.dumps({"x": iso.X_thresholds_.tolist(), "y": iso.y_thresholds_.tolist()}),
+                                          encoding="utf-8")
+    return {"best_iteration": booster.best_iteration, "n_train": len(train_df), "n_val": len(val_df)}
+
+
+def build_dataset(seed: int = SEED, scam_user_frac: float = TRAIN_SCAM_USER_FRAC) -> pd.DataFrame:
+    from data.aml import load_profiles
+    from data.berka import load_timelines
+    from data.generate import generate
+
+    berka = load_timelines(os.environ.get("BERKA_DIR"), days=365)
+    return generate(berka, load_profiles(), seed=seed, scam_user_frac=scam_user_frac)
+
+
+if __name__ == "__main__":
+    from data.generate import split_by_user
+
+    df = build_dataset()
+    tr, va, te = split_by_user(df, seed=SEED)
+    scam_users = df[df.scenario.isin({"A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4", "X1"})].user_id.nunique()
+    print(f"rows={len(df)} users={df.user_id.nunique()} scam_users={scam_users} label_rate={df.label.mean():.4f}")
+    info = train(tr, va, Path(sys.argv[1]) if len(sys.argv) > 1 else MODEL_DIR)
+    print(info)
