@@ -1,3 +1,4 @@
+import json
 import time
 
 import pytest
@@ -67,3 +68,17 @@ def test_call_script_three_questions():
 def test_search_faq_returns_cited_items():
     r = tools.search_faq(make_ctx(), "người thân có chặn được tiền không")
     assert r and r[0]["id"] == "faq:decision" and len(r) <= 3
+
+
+def test_case_summary_has_all_fields_and_no_pii():
+    from app.agents.runtime import CASE_SUMMARY_FIELDS, case_summary
+    s = case_summary(make_ctx(), [{"role": "user", "text": "mẹ gọi số 0912345678"}, {"role": "assistant", "text": "x"}],
+                     coach_answers={"coached": 1}, guardian_feedback="SCAM")
+    assert list(s) == CASE_SUMMARY_FIELDS and s["coach_answers"] == {"coached": 1} and s["status"] == "HELD"
+    assert "0912345678" not in json.dumps(s, ensure_ascii=False)
+
+
+def test_agent_gates_on_frozen_sets():
+    from eval.llm_harness import load_cases, run_memory, run_perception
+    assert run_perception(load_cases("perception", "all"))[0]["all_fields"] >= 0.90
+    assert run_memory(load_cases("memory", "all"))[0]["fact_retention"] >= 0.95

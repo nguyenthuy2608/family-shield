@@ -124,6 +124,8 @@ def perceive(text: str) -> Perception:
     if any(_has(norm, p) for p in EXTORTION) and "coached" not in cues:
         cues.append("coached")
     intent = next((name for name, phrases in INTENTS.items() if any(_has(norm, p) for p in phrases)), "off_topic")
+    if intent == "off_topic" and re.search(r"\bhoi \w+ (gi|nhu nao|the nao|ra sao|sao)\b", norm):
+        intent = "how_to_verify"  # "hỏi con như nào", "hỏi mẹ gì"
     return Perception(normalized=norm, intent=intent, urgency="high" if distress or "urgency_pressure" in cues else "low",
                       distress=distress, coached_cues=cues, pii_found=any(t in scrubbed and t not in text for t in PII_TAGS),
                       confidence=0.9 if intent != "off_topic" or cues else 0.4)

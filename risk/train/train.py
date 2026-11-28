@@ -18,9 +18,10 @@ from app.scenarios import load_scenarios
 from app.schemas import ScoreRequest
 
 ALERT_RATES = {"MEDIUM": 0.03, "HIGH": 0.005, "CRITICAL": 0.002}  # spec §7, on normal transfers
-PARAMS = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in_leaf=100, feature_fraction=0.9,
-              bagging_fraction=0.9, bagging_freq=1, lambda_l2=5.0, monotone_constraints_method="advanced",
-              verbose=-1, seed=0, deterministic=True, num_threads=4)
+PARAMS = dict(objective="binary", learning_rate=0.05, num_leaves=15, min_data_in_leaf=200, feature_fraction=0.6,
+              bagging_fraction=1.0, bagging_freq=1, lambda_l1=2.0, lambda_l2=10.0, scale_pos_weight=1.0,
+              monotone_constraints_method="advanced", verbose=-1, seed=0, deterministic=True, num_threads=4)
+# ^ random search 30 configs (reports/search.json) rank 1; 5 seeds: primary .8408 ± .009 (reports/stability.json)
 SEED = 42
 TRAIN_SCAM_USER_FRAC = 0.25  # see ledger ruling: recall/FPR gates do not depend on prevalence
 # Berka pays fixed payees (0.9% of transfers go to a new recipient); a P2P wallet is assumed at 20%.

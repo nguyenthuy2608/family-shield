@@ -102,6 +102,20 @@ def _summarize(history: list[dict]) -> tuple[str, list[dict]]:
     return ("Trước đó người dùng đã hỏi: " + "; ".join(old))[:300], history[-HISTORY_TURNS:]
 
 
+CASE_SUMMARY_FIELDS = ["case_id", "reason_codes", "likely_scenario", "coach_answers", "guardian_feedback", "status",
+                       "facts"]
+
+
+def case_summary(ctx: dict, history: list[dict] | None = None, coach_answers: dict | None = None,
+                 guardian_feedback: str | None = None) -> dict:
+    """Structured hand-off between agents (addendum-all §11): the next agent gets this, never the raw chat."""
+    facts = [pii_scrub(h["text"])[:120] for h in (history or []) if h.get("role") == "user"]
+    d = ctx["data"]
+    return {"case_id": ctx.get("case_id"), "reason_codes": d.get("reason_codes", []),
+            "likely_scenario": d.get("likely_scenario"), "coach_answers": coach_answers or {},
+            "guardian_feedback": guardian_feedback, "status": d.get("status"), "facts": facts[-10:]}
+
+
 def _update_note(ctx: dict, history: list[dict]) -> str:
     prev = next((h.get("ctx_version") for h in reversed(history) if h.get("ctx_version") is not None), None)
     if prev is None or prev == ctx.get("ctx_version"):
@@ -144,7 +158,10 @@ def run(spec: AgentSpec, ctx: dict, sig: str, user_msg: str, history: list[dict]
     summary, recent = _summarize(history)
     observations = [tools.get_alert(ctx)]
     if skill in spec.prefetch:  # the skill's primary tool, fetched before the first LLM turn (saves a round trip)
-        observations += [o for o in spec.prefetch[skill](ctx, p) if o]
+        try:
+            observations += [o for o in spec.prefetch[skill](ctx, p) if o]
+        except Exception:
+            pass
     prompt_version, system = spec.prompt()
     trace = {"trace_id": uuid.uuid4().hex[:12], "agent": spec.name, "case_id": ctx.get("case_id"), "skill": skill,
              "perception": {"intent": p.intent, "urgency": p.urgency, "distress": p.distress, "cues": p.coached_cues,
@@ -169,7 +186,11 @@ def run(spec: AgentSpec, ctx: dict, sig: str, user_msg: str, history: list[dict]
                     name, args = out.get("tool"), out.get("args") or {}
                     trace["tool_calls"].append({"tool": name, "args": args})
                     fn = spec.tools.get(name)
-                    res = fn(ctx, **args) if fn else None
+                    try:
+                        res = fn(ctx, **args) if fn else None
+                    except Exception as err:  # a broken tool never breaks the answer
+                        res = None
+                        trace["tool_calls"][-1]["error"] = type(err).__name__
                     for o in (res if isinstance(res, list) else [res] if res else []):
                         if o["id"] not in {x["id"] for x in observations}:
                             observations.append(o)

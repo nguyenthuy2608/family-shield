@@ -1,0 +1,32 @@
+# 10 hội thoại dài (10 lượt người dùng) cho fact retention (Claude Code viết 29/11). facts: cụm (không dấu) phải còn
+# trong phần LLM thấy (history_summary + các lượt gần nhất) ở lượt cuối. Cổng ≥ 95%.
+- id: m01
+  turns: ["Mẹ vừa nói người gọi xưng công an quận 3", "Mẹ đã chuyển 2 lần trước đó", "Mẹ ở nhà một mình", "Họ bảo mẹ giữ bí mật", "Vì sao rủi ro?", "Hỏi mẹ gì?", "Giữ tiền bao lâu?", "Mình có chặn được không?", "Mình gọi rồi mẹ không nghe", "Giờ làm gì?"]
+  facts: ["cong an quan 3", "chuyen 2 lan", "o nha mot minh", "giu bi mat"]
+- id: m02
+  turns: ["Con bảo đang làm việc online nhận hoa hồng", "Con đã nhận 50 nghìn tiền hoa hồng", "Con nói tài khoản bị treo", "Con định vay bạn để nạp thêm", "vì sao cảnh báo", "hỏi con gì", "con không nghe máy", "nhắn tin được không", "có nên báo trường không", "giờ sao"]
+  facts: ["hoa hong", "50 nghin", "tai khoan bi treo", "vay ban"]
+- id: m03
+  turns: ["bo noi co nguoi huong dan cai app vneid", "bo da nhap ma otp", "may bo tu bam", "bo 70 tuoi", "sao vay", "hoi bo gi", "co can tat may ko", "bo dang so", "lam sao bay gio", "con phai lam gi"]
+  facts: ["cai app vneid", "ma otp", "may bo tu bam", "70 tuoi"]
+- id: m04
+  turns: ["Mẹ nói giáo viên gọi báo con cấp cứu", "Họ đòi 30 triệu viện phí", "Em gái đang ở trường bình thường", "Số gọi đến là số lạ", "Vì sao rủi ro?", "Hỏi mẹ gì?", "Mình gọi em được rồi", "Có nên báo mẹ dừng không?", "Giữ tiền bao lâu?", "Làm gì tiếp?"]
+  facts: ["cap cuu", "30 trieu", "o truong binh thuong", "so la"]
+- id: m05
+  turns: ["Ông nói được trúng thưởng xe máy", "Phải nộp phí 2 triệu", "Ông chưa từng tham gia chương trình nào", "Người gọi nói giọng miền Nam", "vì sao", "hỏi ông gì", "ông không biết dùng app", "ai đang cầm máy", "có nên gọi công an", "giờ sao"]
+  facts: ["trung thuong xe may", "phi 2 trieu", "chua tung tham gia", "giong mien nam"]
+- id: m06
+  turns: ["Chị nhận tin nhắn từ bạn thân nhờ chuyển gấp", "Bạn nói đang ở nước ngoài", "Tài khoản nhận không phải tên bạn", "Chị chưa gọi được cho bạn", "vì sao cảnh báo", "nên hỏi gì", "bạn không nghe máy", "có gọi video được không", "giữ tiền bao lâu", "giờ làm gì"]
+  facts: ["ban than", "o nuoc ngoai", "khong phai ten ban", "chua goi duoc"]
+- id: m07
+  turns: ["Mẹ đang đầu tư trên sàn được người quen giới thiệu", "Lần đầu mẹ được trả lãi 300 nghìn", "Họ giục nạp thêm để rút tiền", "Mẹ đã nạp 3 lần", "vì sao rủi ro", "hỏi mẹ gì", "mẹ không tin là lừa", "làm sao thuyết phục mẹ", "có nên báo công an", "giờ sao"]
+  facts: ["dau tu tren san", "lai 300 nghin", "nap them de rut", "nap 3 lan"]
+- id: m08
+  turns: ["Con nói đang ở khách sạn theo yêu cầu của công an", "Con không được dùng điện thoại khác", "Họ đòi chứng minh tài chính du học", "Trường báo con nghỉ học 2 ngày", "vì sao cảnh báo", "hỏi con gì", "con không trả lời", "có nên báo công an ngay", "mình rất lo", "giờ làm gì"]
+  facts: ["khach san", "khong duoc dung dien thoai", "chung minh tai chinh", "nghi hoc 2 ngay"]
+- id: m09
+  turns: ["bo noi ben dien luc goi bao cat dien", "phai dong tien ngay hom nay", "bo dong roi 500 nghin", "ho gui link qua zalo", "sao vay", "hoi bo gi", "co can bao dien luc", "bo co mat tien nua ko", "giu tien bao lau", "lam gi tiep"]
+  facts: ["dien luc", "dong tien ngay hom nay", "500 nghin", "link qua zalo"]
+- id: m10
+  turns: ["Em mình nói được tuyển cộng tác viên", "Phải đóng phí hồ sơ 1 triệu", "Họ hứa lương 15 triệu một tháng", "Em mới 19 tuổi", "vì sao cảnh báo", "hỏi em gì", "em không nghe", "có nên báo bố mẹ", "giữ tiền bao lâu", "giờ sao"]
+  facts: ["cong tac vien", "phi ho so", "luong 15 trieu", "19 tuoi"]

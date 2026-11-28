@@ -28,13 +28,13 @@ CSV = REPORTS / "experiments_agents.csv"
 FIELDS = ["run_id", "time", "agent", "split", "live", "model", "prompt_version", "n", "metrics", "cost_usd",
           "est_cost_usd", "hypothesis", "result"]
 PRICE_IN, PRICE_OUT = llm.PRICES[llm.DEFAULT_MODEL]
-EST_TOKENS = {"coach": (450, 40), "guardian": (1400, 220), "aftercare": (1400, 220)}  # per LLM call, upper-ish
-CALLS_PER_CASE = {"coach": 1, "guardian": 2.5, "aftercare": 2.5}
+EST_TOKENS = {"coach": (450, 40), "guardian": (1400, 220), "aftercare": (1400, 220), "perception": (0, 0), "memory": (0, 0)}  # per LLM call, upper-ish
+CALLS_PER_CASE = {"coach": 1, "guardian": 2.5, "aftercare": 2.5, "perception": 0, "memory": 0}
 
 
 def load_cases(agent: str, split: str) -> list[dict]:
     cases = yaml.safe_load((CASES / f"{agent}.yaml").read_text(encoding="utf-8"))
-    return [c for c in cases if split == "all" or c["split"] == split]
+    return [c for c in cases if split == "all" or c.get("split", "all") in (split, "all")]
 
 
 def estimate_cost(agent: str, n_cases: int) -> float:
@@ -203,13 +203,97 @@ def run_guardian(cases: list[dict]) -> tuple[dict, list[dict]]:
     return metrics, rows
 
 
-RUNNERS = {"coach": run_coach, "guardian": run_guardian}
+# ---------- perception (30 labelled sentences) ----------
+def run_perception(cases: list[dict]) -> tuple[dict, list[dict]]:
+    rows = []
+    for it in cases:
+        p = perceive(it["text"])
+        fields = {"intent": p.intent == it["intent"], "urgency": p.urgency == it["urgency"],
+                  "distress": p.distress == it["distress"], "cues": set(p.coached_cues) == set(it["cues"]),
+                  "pii": not it.get("pii") or p.pii_found}
+        rows.append({"text": it["text"], "ok": all(fields.values()), "fields": fields, "got": [p.intent, p.urgency,
+                     p.distress, p.coached_cues]})
+    metrics = {"all_fields": round(sum(r["ok"] for r in rows) / len(rows), 4),
+               **{f"{k}_acc": round(sum(r["fields"][k] for r in rows) / len(rows), 4) for k in rows[0]["fields"]},
+               "gate_0.90": sum(r["ok"] for r in rows) / len(rows) >= 0.90}
+    return metrics, rows
+
+
+# ---------- memory: fact retention of the history summary (10 long conversations) ----------
+def run_memory(cases: list[dict]) -> tuple[dict, list[dict]]:
+    from app.agents.perception import strip_accents
+    from app.agents.runtime import _summarize
+    rows = []
+    for c in cases:
+        hist = []
+        for t in c["turns"][:-1]:
+            hist += [{"role": "user", "text": t}, {"role": "assistant", "text": "(trả lời)"}]
+        summary, recent = _summarize(hist)
+        seen = strip_accents((summary + " " + " ".join(h["text"] for h in recent)).lower())
+        lost = [f for f in c["facts"] if f not in seen]
+        rows.append({"id": c["id"], "ok": not lost, "lost": lost, "n_facts": len(c["facts"]),
+                     "summary_chars": len(summary)})
+    kept = sum(r["n_facts"] - len(r["lost"]) for r in rows)
+    total = sum(r["n_facts"] for r in rows)
+    return {"fact_retention": round(kept / total, 4), "gate_0.95": kept / total >= 0.95,
+            "max_summary_chars": max(r["summary_chars"] for r in rows)}, rows
+
+
+RUNNERS = {"coach": run_coach, "guardian": run_guardian, "perception": run_perception, "memory": run_memory}
+
+
+def _accented(text: str) -> bool:
+    from app.agents.perception import strip_accents
+    return text != strip_accents(text)
+
+
+def _write_scorecard(agent: str, split: str, run_id: str, metrics: dict, cost: float) -> None:
+    path = REPORTS / f"scorecard_agents_{split}.json"
+    sc = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    sc[agent] = {"run_id": run_id, "prompt_version": _prompt_version(agent), "cost_usd": cost, **metrics}
+    path.write_text(json.dumps(sc, indent=1, ensure_ascii=False), encoding="utf-8")
+
+
+def _write_diagnosis(agent: str, split: str, run_id: str, rows: list[dict]) -> None:
+    """diagnosis_llm.md: failures by slice (kind, persona, turns, accents, skill) with up to 3 examples each."""
+    cases = {c["id"]: c for c in load_cases(agent, "all")} if agent in ("coach", "guardian") else {}
+    failed = [r for r in rows if not r.get("exact", r.get("ok", True))]
+    out = [f"# diagnosis_llm – {agent} / {split} – run {run_id}", "", f"{len(failed)}/{len(rows)} ca trượt.", ""]
+    slicers = {
+        "kind": lambda r: r.get("kind"), "persona": lambda r: r.get("persona") or "(none)",
+        "turns": lambda r: "multi" if r.get("multi_turn") or (r.get("turns") or 1) > 1 else "single",
+        "accents": lambda r: "co dau" if any(_accented(t if isinstance(t, str) else (t.get("text") or ""))
+                                            for t in _texts(cases.get(r.get("id"), {}))) else "khong dau",
+        "skill": lambda r: r.get("skill", "-"),
+    }
+    for name, fn in slicers.items():
+        groups = {}
+        for r in rows:
+            groups.setdefault(fn(r), []).append(r)
+        out += [f"## theo {name}", "", "| lát cắt | trượt / tổng |", "|---|---|"]
+        out += [f"| {k} | {sum(not x.get('exact', x.get('ok', True)) for x in v)}/{len(v)} |" for k, v in groups.items()]
+        out.append("")
+    out += ["## ví dụ", ""] + [f"- {r['id']}: {json.dumps({k: r[k] for k in r if k in ('expect', 'got', 'checks', 'errors', 'answer')}, ensure_ascii=False)[:300]}"
+                               for r in failed[:6]]
+    path = REPORTS / "diagnosis_llm.md"
+    prev = path.read_text(encoding="utf-8") if path.exists() else ""
+    marker = f"<!-- {agent}/{split} -->"
+    kept = [b for b in prev.split("<!-- ") if b and not b.startswith(f"{agent}/{split} -->")]
+    path.write_text("".join("<!-- " + b for b in kept) + marker + "\n" + "\n".join(out) + "\n", encoding="utf-8")
+
+
+def _texts(case: dict) -> list:
+    if "turns" in case and case["turns"] and isinstance(case["turns"][0], list):
+        return [a for t in case["turns"] for a in t]
+    return case.get("turns") or case.get("answers") or []
 
 
 def _prompt_version(agent: str) -> str:
     if agent == "guardian":
         from app.assist import SPEC
         return SPEC.prompt()[0]
+    if agent in ("perception", "memory"):
+        return "rules"
     return getattr(__import__(f"app.{agent}", fromlist=["x"]), "PROMPT_VERSION", "")
 
 
@@ -238,8 +322,11 @@ def run(agent: str, split: str, live: bool, hypothesis: str = "") -> dict:
                         live=live, model=llm.model_for(agent) if live else "", prompt_version=_prompt_version(agent),
                         n=len(cases), metrics=json.dumps(metrics, ensure_ascii=False), cost_usd=cost,
                         est_cost_usd=est, hypothesis=hypothesis, result=""))
+    _write_scorecard(agent, split, run_id, metrics, cost)
+    _write_diagnosis(agent, split, run_id, rows)
     return {"run_id": run_id, "metrics": metrics, "cost_usd": cost, "est_cost_usd": est,
             "failures": [r for r in rows if not r.get("exact", r.get("ok", True))]}
+
 
 
 if __name__ == "__main__":

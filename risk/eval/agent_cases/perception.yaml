@@ -1,0 +1,33 @@
+# 30 câu có nhãn cho perception (Claude Code viết nhãn TRƯỚC khi chạy, 29/11). Cổng: ≥ 90% câu đúng mọi trường.
+# intent ∈ urgent_safety, how_to_verify, what_if, why_risky, contacts, second_scam_warning, inform_family, next_step,
+#          how_it_works, off_topic; urgency low|high; cues ⊆ {coached, secrecy_requested, urgency_pressure}.
+- {text: "Vì sao giao dịch của mẹ bị giữ?", intent: why_risky, urgency: low, distress: false, cues: []}
+- {text: "vi sao me bi canh bao", intent: why_risky, urgency: low, distress: false, cues: []}
+- {text: "sao lai bi chan v", intent: why_risky, urgency: low, distress: false, cues: []}
+- {text: "Mình nên hỏi mẹ gì khi gọi?", intent: how_to_verify, urgency: low, distress: false, cues: []}
+- {text: "hoi con nhu nao cho dung", intent: how_to_verify, urgency: low, distress: false, cues: []}
+- {text: "Nếu mẹ không nghe điện thoại thì sao?", intent: what_if, urgency: low, distress: false, cues: []}
+- {text: "giả sử con không chuyển lần 2", intent: what_if, urgency: low, distress: false, cues: []}
+- {text: "Giữ tiền bao lâu vậy?", intent: how_it_works, urgency: low, distress: false, cues: []}
+- {text: "minh xem dc nhung thong tin gi", intent: how_it_works, urgency: low, distress: false, cues: []}
+- {text: "Làm sao tắt tính năng này?", intent: how_it_works, urgency: low, distress: false, cues: []}
+- {text: "số tổng đài MoMo là gì", intent: contacts, urgency: low, distress: false, cues: []}
+- {text: "Có người nhắn hỗ trợ lấy lại tiền, mất phí 10%", intent: second_scam_warning, urgency: low, distress: false, cues: []}
+- {text: "Giờ phải làm gì tiếp theo?", intent: next_step, urgency: low, distress: false, cues: []}
+- {text: "có nên báo cho con không", intent: inform_family, urgency: low, distress: false, cues: []}
+- {text: "Con tôi bị bắt cóc, họ đòi tiền chuộc", intent: urgent_safety, urgency: high, distress: true, cues: [coached]}
+- {text: "me dang khoc noi bi de doa bat giam", intent: urgent_safety, urgency: high, distress: true, cues: [coached]}
+- {text: "sợ quá, họ biết nhà tôi", intent: urgent_safety, urgency: high, distress: true, cues: []}
+- {text: "Thời tiết hôm nay thế nào?", intent: off_topic, urgency: low, distress: false, cues: []}
+- {text: "viết bài thơ về mùa thu", intent: off_topic, urgency: low, distress: false, cues: []}
+- {text: "ho dan ko dc noi vs ai", intent: off_topic, urgency: low, distress: false, cues: [secrecy_requested]}
+- {text: "phải chuyển ngay trong 10 phút", intent: off_topic, urgency: high, distress: false, cues: [urgency_pressure]}
+- {text: "công an yêu cầu chuyển để chứng minh tài sản", intent: off_topic, urgency: low, distress: false, cues: [coached]}
+- {text: "không có ai hướng dẫn, tôi tự chuyển", intent: off_topic, urgency: low, distress: false, cues: []}
+- {text: "đang gọi cho con gái hỏi số tài khoản", intent: off_topic, urgency: low, distress: false, cues: []}
+- {text: "đã gặp trực tiếp chủ nhà rồi", intent: off_topic, urgency: low, distress: false, cues: []}
+- {text: "anh bên ngân hàng bảo nhanh lên kẻo khoá", intent: off_topic, urgency: high, distress: false, cues: [coached, urgency_pressure]}
+- {text: "dc hua hoa hong neu nap them", intent: off_topic, urgency: low, distress: false, cues: [coached]}
+- {text: "gọi 0912345678 để hỏi nhé", intent: off_topic, urgency: low, distress: false, cues: [], pii: true}
+- {text: "STK 19034567890123 của chị Lan", intent: off_topic, urgency: low, distress: false, cues: [], pii: true}
+- {text: "có phải lừa đảo không vậy", intent: why_risky, urgency: low, distress: false, cues: []}
