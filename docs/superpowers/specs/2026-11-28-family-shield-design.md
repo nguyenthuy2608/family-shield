@@ -114,7 +114,7 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 - Phần 1–3 sinh sẵn và cache theo (reason codes, kịch bản); chat là phần duy nhất gọi LLM trực tiếp. Lỗi/hết quota → hiện 1–3 từ template, ẩn chat.
 
 ## 8. Dữ liệu
-**Sinh:** 3.000 người dùng × 60 ngày ≈ 120k giao dịch; tỷ lệ lừa ≈ 1,5%; seed cố định. Chia 70/15/15 **theo người dùng**. Nhãn $y=1$ cho mọi bước của một phiên lừa. Hồ sơ bình thường lấy từ `normal_profile.json` (§8.3). Nhiễu: 1% giao dịch thường có `on_call`; 3% có `pasted_account`; 30% phiên A1 không có cuộc gọi; hard negatives ≈ 3%. Danh sách cảnh báo giả lập chứa 40% tài khoản lừa. Tài khoản nhận của kẻ gian: 60% mở dưới 7 ngày, nhận từ nhiều người gửi trong 24h, 30% đã bị báo cáo (`assumption: true`). Phiên lừa có `new_device` ở 15% (A2 cao hơn). Hạn mức ví giả định 100 triệu/tháng (TT 40, **cần kiểm tra**). Ghi `risk/data/DATA_CARD.md`.
+**Dữ liệu bán thật:** giao dịch bình thường là **giao dịch thật** của 4.500 tài khoản Berka (90 ngày cuối, đổi sang VND bằng hệ số chung để trung vị lệnh chuyển = 500.000 đ); đặc trưng người nhận lấy mẫu từ phân phối thực nghiệm của IBM AMLworld (§8.3); phiên lừa chèn vào ~1,5% người dùng; seed cố định. Chia 70/15/15 **theo người dùng**. Nhãn $y=1$ cho mọi bước của một phiên lừa; nhiễu nhãn 2%. Nhiễu: 1% giao dịch thường có `on_call`; 3% có `pasted_account`; 30% phiên A1 không có cuộc gọi; hard negatives ≈ 3%. Danh sách cảnh báo giả lập chứa 40% tài khoản lừa. Tài khoản nhận của kẻ gian: 60% mở dưới 7 ngày, nhận từ nhiều người gửi trong 24h, 30% đã bị báo cáo (`assumption: true`). Phiên lừa có `new_device` ở 15% (A2 cao hơn). Hạn mức ví giả định 100 triệu/tháng (TT 40, **cần kiểm tra**). Ghi `risk/data/DATA_CARD.md`.
 
 **8.2 Thư viện kịch bản Việt Nam** (`risk/data/scenarios.yaml`, mỗi mục có `sources`; `*` = giả định chưa có số liệu):
 | Mã | Kịch bản | Tham số | Tín hiệu | Nguồn |
@@ -131,13 +131,13 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 
 Hard negatives: học phí đầu kỳ (người nhận đã biết); tiền gửi con hằng tháng; mừng cưới/phúng viếng (số tròn, người nhận mới); hụi/họ (định kỳ, tăng nhẹ); mua online lần đầu; đang gọi cho người nhà trong khi chuyển cho chính người đó.
 
-**8.3 Dataset tham khảo** (chỉ thống kê tổng hợp qua `risk/data/calibrate.py` → `normal_profile.json`; dữ liệu gốc để ngoài repo):
+**8.3 Dataset công khai** (dữ liệu gốc để ngoài repo; Berka và AMLworld đã tải ngày 28/11/2026; PaySim, TabFormer chỉ tham khảo):
 | Dataset | Dùng cho | Giấy phép |
 |---|---|---|
-| Berka / PKDD'99 [R14] | Lịch sử theo tài khoản: tần suất, định kỳ, tỷ lệ người nhận quen | Chưa rõ |
-| PaySim [R15] | Phân phối số tiền, biến động số dư | Simulator GPL-3.0; dataset chưa xác minh |
-| IBM TabFormer [R16] | Chuỗi theo user, nhịp giờ | Chưa xác minh |
-| AMLSim [R17] | Phương pháp tiêm mẫu bất thường | Apache-2.0 |
+| Berka / PKDD'99 [R14] | Giao dịch bình thường thật (4.500 tài khoản, 1.056.320 giao dịch) | Chưa rõ, dùng cho mục đích học thuật/cuộc thi |
+| PaySim [R15] | Phân phối số tiền, biến động số dư (tham khảo) | Simulator GPL-3.0; dataset chưa xác minh |
+| IBM TabFormer [R16] | Chuỗi theo user, nhịp giờ (tham khảo) | Chưa xác minh |
+| AMLSim [R17] / IBM AMLworld HI-Small | Phương pháp tiêm mẫu; phân phối fan-in và tuổi tài khoản nhận (5.078.345 giao dịch, 5.177 rửa tiền) | Apache-2.0 / CDLA-Sharing-1.0 |
 
 Loại: J.P. Morgan synthetic (giấy phép theo dự án), IEEE-CIS (luật cuộc thi), ULB (đặc trưng PCA).
 
