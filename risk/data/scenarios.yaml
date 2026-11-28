@@ -1,13 +1,128 @@
-# Thư viện kịch bản lừa đảo – mỗi kịch bản là 1 test case cho model
-- id: fake_police
-  name: Giả danh công an
-  signals: [on_call, is_new_recipient, high_amount_ratio]
-  expected_level: CRITICAL
-- id: fake_bank_remote
-  name: Giả danh ngân hàng, dụ cài app điều khiển
-  signals: [remote_access_app, is_new_recipient]
-  expected_level: HIGH
-- id: normal_bill
-  name: Trả tiền điện cho người nhận quen
-  signals: []
-  expected_level: LOW
+# Thư viện kịch bản lừa đảo Việt Nam (spec §8.2) + ca dễ nhầm.
+# params: khoảng [min, max]; p_* là xác suất. assumption: true = tham số chưa có số liệu VN.
+- code: A1
+  name: Giả danh công an, viện kiểm sát
+  group: A
+  params: {steps: [1, 3], amount_frac_balance: [0.5, 1.0], gap_minutes: [5, 40], hours: [17, 23],
+           p_on_call: 0.7, p_topup: 0.6, p_pasted: 0.7, p_new_device: 0.05}
+  signals: [on_call, topup_then_out, is_new_recipient, amount_to_balance]
+  guide:
+    signs: ["Gọi điện báo dính líu rửa tiền, ma tuý", "Yêu cầu giữ bí mật, không nói với gia đình", "Bắt chuyển tiền để 'xác minh' hoặc 'phong toả tài sản'"]
+    advice: "Công an không làm việc qua điện thoại và không bao giờ yêu cầu chuyển tiền."
+    call_script: ["Có ai đang gọi điện bảo mẹ chuyển tiền không?", "Họ có dặn mẹ không được nói với ai không?", "Mẹ đã gặp trực tiếp ai ở cơ quan công an chưa?"]
+  sources:
+    - https://baotintuc.vn/thu-doan-gia-danh-cong-an-cao-buoc-rua-tien-van-khien-nhieu-nguoi-mat-tai-san-lon-post1403613.html
+    - https://tuoitre.vn/nhan-vien-ngan-hang-phat-hien-bat-thuong-cuu-cu-ba-khoi-mat-200-trieu-dong-100261111100636405.htm
+  assumption: false
+- code: A2
+  name: Cài VNeID giả, bị điều khiển máy
+  group: A
+  params: {steps: [2, 4], amount_frac_balance: [0.2, 0.5], gap_minutes: [1, 4], hours: [8, 22],
+           p_on_call: 0.3, p_remote: 0.9, p_new_device: 0.3, p_pasted: 0.2}
+  signals: [remote_access_app, rapid_debits, is_new_recipient]
+  guide:
+    signs: ["Được hướng dẫn cài ứng dụng 'VNeID' hoặc 'Dịch vụ công' từ đường link", "Ứng dụng xin quyền trợ năng", "Tiền bị trừ nhiều lần liên tiếp"]
+    advice: "Ứng dụng VNeID chính thức chỉ tải từ kho ứng dụng; cơ quan nhà nước không yêu cầu cài app qua link."
+    call_script: ["Gần đây có ai hướng dẫn cài ứng dụng nào qua đường link không?", "Điện thoại có tự thao tác hay xin quyền gì lạ không?", "Có ai bảo đọc mã OTP cho họ không?"]
+  sources:
+    - https://congan.com.vn/vu-an/phong-chong-toi-pham-tren-khong-gian-mang/cuoc-goi-cap-nhat-vneid-bay-lua-dao-nguoi-cao-tuoi_199323.html
+    - https://vnba.org.vn/vi/ngan-hang-ngan-chan-nguy-co-mat-tien-do-bi-lua-cai-app-gia-mao-15263.htm
+  assumption: false
+- code: A3
+  name: Con đang cấp cứu
+  group: A
+  params: {steps: [1, 1], amount_vnd: [20000000, 100000000], hours: [8, 18], p_on_call: 0.8, p_pasted: 0.6}
+  signals: [on_call, amount_vs_user_median, is_new_recipient]
+  guide:
+    signs: ["Người lạ xưng giáo viên hoặc nhân viên y tế báo con cấp cứu", "Đòi chuyển viện phí gấp vào tài khoản cá nhân"]
+    advice: "Bệnh viện cấp cứu trước, không yêu cầu chuyển khoản trước vào tài khoản cá nhân."
+    call_script: ["Mẹ đã gọi được trực tiếp cho con chưa?", "Người gọi xưng là ai, gọi từ số nào?", "Tài khoản nhận tiền có phải của bệnh viện không?"]
+  sources:
+    - https://vtv.vn/xa-hoi/tai-dien-lua-dao-phu-huynh-chuyen-tien-gap-vi-con-dang-cap-cuu-20241119114720115.htm
+    - https://kenh14.vn/can-bo-khoa-cap-cuu-yeu-cau-chuyen-gap-100-trieu-de-cap-cuu-cho-con-gai-chi-ha-thi-vuon-sn-1982-lap-tuc-trinh-bao-cong-an-215260731123453226.chn
+  assumption: false
+- code: A4
+  name: Đầu tư sàn ảo, lừa tình cảm
+  group: A
+  params: {steps: [3, 6], amount_vnd: [2000000, 10000000], growth: [1.5, 2.5], gap_minutes: [600, 2880],
+           bait_vnd: [200000, 1000000], hours: [19, 23], p_on_call: 0.1}
+  signals: [inbound_bait, chain_len, growth_ratio]
+  guide:
+    signs: ["Được trả 'lãi' nhỏ lúc đầu", "Bị giục nạp thêm để rút tiền", "Người quen qua mạng, chưa gặp mặt"]
+    advice: "Sàn đầu tư hứa lãi cao, đòi nạp thêm để rút là dấu hiệu lừa đảo."
+    call_script: ["Khoản này là để đầu tư hay gửi cho ai?", "Đã từng gặp trực tiếp người này chưa?", "Có bị yêu cầu nạp thêm mới được rút tiền không?"]
+  sources:
+    - https://svvn.tienphong.vn/50-nan-nhan-cua-lua-dao-tai-chinh-la-sinh-vien-duoi-22-tuoi-post1842753.tpo
+  assumption: true
+- code: B1
+  name: Làm nhiệm vụ, việc nhẹ lương cao
+  group: B
+  params: {steps: [3, 8], amount_vnd: [100000, 500000], growth: [1.5, 3.0], gap_minutes: [5, 60],
+           bait_vnd: [20000, 100000], hours: [9, 23], p_on_call: 0.05}
+  signals: [inbound_bait, chain_len, growth_ratio, cum_out_to_balance]
+  guide:
+    signs: ["Được trả 'hoa hồng' sau lần chuyển đầu", "Số tiền mỗi lần tăng dần", "Báo 'lỗi' hoặc 'tài khoản bị treo' và đòi nạp thêm"]
+    advice: "Không có công việc nào bắt người làm nộp tiền trước; hoa hồng nhỏ ban đầu là mồi."
+    call_script: ["Con đang làm 'nhiệm vụ' hay việc gì cần chuyển tiền?", "Có ai hứa trả hoa hồng nếu nạp thêm không?", "Con đã chuyển cho người này bao nhiêu lần rồi?"]
+  sources:
+    - https://thanhnien.vn/duoc-moi-lam-nhiem-vu-nhan-tien-mot-phu-nu-bi-lua-dao-hon-1-ti-dong-185240619152202899.htm
+    - https://bidv.com.vn/bidv/ca-nhan/thong-bao/thay-doi-mang-luoi/canh-bao-lua-dao-lam-nhiem-vu-online-nhan-hoa-hong
+  assumption: true
+- code: B2
+  name: Học bổng, phí hồ sơ, việc làm thêm giả
+  group: B
+  params: {steps: [1, 2], amount_vnd: [300000, 3000000], hours: [8, 22], months: [8, 9], p_on_call: 0.1, p_pasted: 0.5}
+  signals: [is_new_recipient]
+  guide:
+    signs: ["Thông báo học bổng hoặc nhập học qua tin nhắn, mạng xã hội", "Yêu cầu nộp phí hồ sơ, ký quỹ vào tài khoản cá nhân"]
+    advice: "Trường học và học bổng thật không thu phí qua tài khoản cá nhân."
+    call_script: ["Khoản phí này trường thông báo qua kênh chính thức nào?", "Tài khoản nhận có mang tên trường không?", "Con đã gọi tổng đài của trường để hỏi chưa?"]
+  sources:
+    - https://congan.lamdong.gov.vn/canh-bao-cac-thu-doan-lua-dao-chiem-doat-tai-san-trong-mua-tuyen-sinh-nam-2026-N8709.aspx
+    - https://vtv.vn/cong-an-canh-bao-hang-loat-chieu-lua-nham-vao-tan-sinh-vien-mua-nhap-hoc-10026080111470764.htm
+  assumption: true
+- code: B3
+  name: Giả công an với sinh viên
+  group: B
+  params: {steps: [2, 2], amount_vnd: [500000, 1500000], jump: [5, 20], gap_minutes: [10, 120], hours: [9, 23],
+           p_on_call: 0.8, p_pasted: 0.6}
+  signals: [on_call, growth_ratio, amount_to_balance]
+  guide:
+    signs: ["Bị gọi báo liên quan vụ án", "Chuyển khoản nhỏ để 'xác minh', rồi bị đòi khoản lớn 'chứng minh trong sạch'"]
+    advice: "Công an không yêu cầu chuyển tiền để chứng minh trong sạch."
+    call_script: ["Con có đang nghe điện thoại của ai xưng công an không?", "Họ có bảo con giữ bí mật không?", "Con đã chuyển khoản nhỏ nào cho họ trước đó chưa?"]
+  sources:
+    - https://cafef.vn/mot-sinh-vien-suyt-mat-300-trieu-dong-de-chung-minh-trong-sach-188261001133622693.chn
+  assumption: false
+- code: B4
+  name: Tài khoản người quen bị chiếm
+  group: B
+  params: {steps: [1, 1], amount_vnd: [3000000, 20000000], hours: [8, 23], p_on_call: 0.05, p_pasted: 0.8}
+  signals: [is_new_recipient, amount_vs_user_median]
+  guide:
+    signs: ["Bạn bè nhắn qua Zalo/Facebook nhờ chuyển tiền gấp", "Tài khoản nhận không phải tên người đó"]
+    advice: "Gọi điện trực tiếp, nghe giọng hoặc gọi video trước khi chuyển."
+    call_script: ["Con đã gọi điện trực tiếp cho bạn đó chưa?", "Tài khoản nhận có đúng tên bạn không?", "Bạn nhờ qua tin nhắn hay gọi điện?"]
+  sources:
+    - https://vnexpress.net/momo-dung-ai-quet-29-000-giao-dich-bat-thuong-moi-ngay-5078052.html
+  assumption: false
+- code: X1
+  name: Bắt cóc online
+  group: X
+  params: {steps: [1, 3], amount_vnd: [100000000, 1200000000], gap_minutes: [30, 600], hours: [8, 23],
+           p_family_alert: 1.0, p_on_call: 0.5, p_pasted: 0.6}
+  signals: [family_alert_24h, is_new_recipient, amount_vs_user_median]
+  guide:
+    signs: ["Con bị dụ ở một mình, gọi video liên tục", "Cha mẹ bị đòi tiền 'chứng minh tài chính du học' hoặc 'tiền chuộc'", "Không liên lạc được với con qua kênh khác"]
+    advice: "Liên hệ nhà trường và công an địa phương ngay; không chuyển tiền."
+    call_script: ["Mình đã liên lạc được với con qua người khác hoặc nhà trường chưa?", "Ai đang yêu cầu chuyển khoản này?", "Đã báo công an địa phương chưa?"]
+  sources:
+    - https://bocongan.gov.vn/bai-viet/ngan-chan-vu-bat-coc-online-giai-cuu-sinh-vien-bi-lua-1-2-ty-dong-1791961413
+  assumption: false
+# --- Ca dễ nhầm (hard negatives) ---
+- {code: N1, name: Đóng học phí đầu kỳ, group: neg, params: {amount_vnd: [5000000, 30000000], months: [8, 9], known_recipient: true}}
+- {code: N2, name: Gửi tiền cho con hằng tháng, group: neg, params: {amount_vnd: [2000000, 6000000], known_recipient: true}}
+- {code: N3, name: Mừng cưới, phúng viếng, group: neg, params: {amount_vnd: [500000, 5000000], new_recipient: true}}
+- {code: N4, name: Chơi hụi, trả góp cho người quen, group: neg, params: {amount_vnd: [1000000, 5000000], growth: [1.0, 1.2], known_recipient: true}}
+- {code: N5, name: Mua hàng online lần đầu, group: neg, params: {amount_vnd: [100000, 800000], new_recipient: true}}
+- {code: N6, name: Trả tiền cho tiểu thương mới mở tài khoản, group: neg, params: {amount_vnd: [50000, 500000], new_recipient: true, merchant: true}}
