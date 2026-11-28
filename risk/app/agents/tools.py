@@ -47,6 +47,7 @@ def faq() -> list[dict]:
     return yaml.safe_load((DATA / "faq.yaml").read_text(encoding="utf-8"))
 
 
+# shortcut: keyword overlap, not BM25 | upgrade: BM25 over faq + aftercare knowledge
 def search_faq(ctx: dict, query: str, k: int = 3) -> list[dict]:
     """Keyword overlap on faq.yaml (no vector DB); <= 3 items with ids to cite."""
     q = set(normalize(query).split())

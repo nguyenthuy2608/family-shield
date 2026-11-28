@@ -111,6 +111,7 @@ def _urgent_gap(text: str, norm: str) -> bool:
 EXTORTION = ["bat coc", "tien chuoc", "de doa", "bi bat", "danh dap"]  # being threatened = being coerced
 
 
+# shortcut: rules only; no LLM call when confidence is low | upgrade: LLM JSON perception behind the cache when confidence < 0.6
 def perceive(text: str) -> Perception:
     scrubbed = pii_scrub(text)
     norm = normalize(scrubbed)

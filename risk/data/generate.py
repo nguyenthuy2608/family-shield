@@ -92,6 +92,7 @@ def _req(at, amount, balance, median, **kw) -> dict:
     return r
 
 
+# shortcut: receivers/pass-through sampled independently of senders | upgrade: sample the AML joint (senders, receivers, pass-through) together
 def _flow(rng, group: str) -> dict:
     """Unique receivers + pass-through of a recipient, sampled from AMLworld (clean accounts / laundering days)."""
     j = _joint()

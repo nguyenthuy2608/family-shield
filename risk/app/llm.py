@@ -17,6 +17,7 @@ DEFAULT_MODEL = "gpt-6-luna"
 TIMEOUT_S = 4.0
 # USD per token (input, output); gpt-6-luna list price 0.10 / 0.50 per 1M tokens (checked 29/11/2026)
 PRICES = {"gpt-6-luna": (0.10e-6, 0.50e-6)}
+# shortcut: daily cap counted per process in memory | upgrade: shared counter (Redis) across replicas
 _calls = {"day": None, "n": 0}
 
 

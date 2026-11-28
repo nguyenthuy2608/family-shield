@@ -23,6 +23,7 @@ PARAMS = dict(objective="binary", learning_rate=0.05, num_leaves=15, min_data_in
               monotone_constraints_method="advanced", verbose=-1, seed=0, deterministic=True, num_threads=4)
 # ^ random search 30 configs (reports/search.json) rank 1; 5 seeds: primary .8408 ± .009 (reports/stability.json)
 SEED = 42
+# shortcut: 25% of users carry a scam session (spec says ~1.5%) | upgrade: real prevalence from MoMo labels; report precision at true prevalence
 TRAIN_SCAM_USER_FRAC = 0.25  # see ledger ruling: recall/FPR gates do not depend on prevalence
 # Berka pays fixed payees (0.9% of transfers go to a new recipient); a P2P wallet is assumed at 20%.
 # Real normal rows to new recipients are re-weighted to that share (importance weighting, DATA_CARD).
@@ -99,7 +100,7 @@ def train(train_df: pd.DataFrame, val_df: pd.DataFrame, out_dir: str | Path, ver
     return {"best_iteration": booster.best_iteration, "n_train": len(train_df), "n_val": len(val_df)}
 
 
-SCENARIO_PARAMS = dict(objective="multiclass", learning_rate=0.05, num_leaves=15, min_data_in_leaf=20,
+SCENARIO_PARAMS = dict(objective="multiclass", learning_rate=0.05, num_leaves=31, min_data_in_leaf=10,
                        feature_fraction=0.9, lambda_l2=1.0, verbose=-1, seed=0, deterministic=True, num_threads=4)
 
 

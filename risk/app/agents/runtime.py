@@ -95,6 +95,7 @@ def validate(answer: str, cited: list[str], observations: list[dict], ctx: dict)
     return errs
 
 
+# shortcut: summary = truncated older user turns | upgrade: structured LLM summary with fact checks
 def _summarize(history: list[dict]) -> tuple[str, list[dict]]:
     if len(history) <= HISTORY_TURNS:
         return "", history

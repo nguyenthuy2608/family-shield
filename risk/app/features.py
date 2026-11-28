@@ -36,6 +36,7 @@ WINDOW = timedelta(hours=24)
 RAPID = timedelta(minutes=10)
 DORMANT_DAYS = 30
 # history unknown but median known -> impute p90/max from it (Berka: median p90/median = max/median = 1.16)
+# shortcut: unknown history imputed from the median with a Berka ratio | upgrade: api/ always sends user_* from wallet history
 P90_PER_MEDIAN = MAX_PER_MEDIAN = 1.16
 
 
