@@ -193,6 +193,13 @@ def run_guardian(cases: list[dict]) -> tuple[dict, list[dict]]:
 RUNNERS = {"coach": run_coach, "guardian": run_guardian}
 
 
+def _prompt_version(agent: str) -> str:
+    if agent == "guardian":
+        from app.assist import SPEC
+        return SPEC.prompt()[0]
+    return getattr(__import__(f"app.{agent}", fromlist=["x"]), "PROMPT_VERSION", "")
+
+
 def run(agent: str, split: str, live: bool, hypothesis: str = "") -> dict:
     cases = load_cases(agent, split)
     if not live:
@@ -215,8 +222,7 @@ def run(agent: str, split: str, live: bool, hypothesis: str = "") -> dict:
         if new:
             w.writeheader()
         w.writerow(dict(run_id=run_id, time=datetime.now().isoformat(timespec="seconds"), agent=agent, split=split,
-                        live=live, model=llm.model_for(agent) if live else "", prompt_version=getattr(
-                            __import__(f"app.{ {'guardian': 'assist'}.get(agent, agent)}", fromlist=["x"]), "PROMPT_VERSION", ""),
+                        live=live, model=llm.model_for(agent) if live else "", prompt_version=_prompt_version(agent),
                         n=len(cases), metrics=json.dumps(metrics, ensure_ascii=False), cost_usd=cost,
                         est_cost_usd=est, hypothesis=hypothesis, result=""))
     return {"run_id": run_id, "metrics": metrics, "cost_usd": cost, "est_cost_usd": est,
