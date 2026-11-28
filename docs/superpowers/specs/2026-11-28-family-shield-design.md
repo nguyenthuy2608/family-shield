@@ -175,7 +175,7 @@ Các con số dưới đây là **quyết định ban đầu của AI owner**, c
 | `is_new_recipient`, `recipient_flagged`, `inbound_from_recipient_24h` | Người nhận |
 | `on_call`, `remote_access_app`, `pasted_account` | Thiết bị (giả lập) |
 | `coached`, `secrecy_requested`, `urgency_pressure` | Chỉ có giá trị ở ~30% giao dịch HIGH (mô phỏng người dùng có trả lời AI hỏi lại); còn lại = 0 |
-| `scenario` | `normal` · `impersonation` · `task_scam` · `emergency` · `hard_negative_*` |
+| `scenario` | `normal` · mã kịch bản ở 9.1b (`A1_fake_police`, `B1_task_scam`, `X1_online_kidnap`…) · `hard_negative_*` |
 | `session_id`, `step` | Giao dịch thuộc phiên lừa nào, là bước thứ mấy |
 | `label` | 1 nếu thuộc phiên lừa (mọi bước của task scam đều = 1, kể cả bước nhỏ đầu tiên) |
 
@@ -187,6 +187,45 @@ Các con số dưới đây là **quyết định ban đầu của AI owner**, c
 **Danh sách người nhận bị cảnh báo** (giả lập SIMO): 40% tài khoản lừa nằm trong danh sách (kẻ gian thay tài khoản liên tục nên không phải tất cả).
 
 **Data card** `risk/data/DATA_CARD.md`: nguồn tham số của từng kịch bản (link research), giả định chưa có số liệu Việt Nam (khoảng cách thời gian task scam), giới hạn.
+
+### 9.1b Thư viện kịch bản lừa đảo Việt Nam (nguồn cho generator)
+
+Mỗi kịch bản là một mục trong `risk/data/scenarios.yaml` (thay bản 3 mục hiện tại), kèm `sources:` là link báo/cơ quan. Tham số lấy từ các vụ có thật trong research (`research_notes/.../vietnam_scams_signals.md`); chỗ nào chưa có số liệu ghi `assumption: true`. Số tiền trên ví bị giới hạn bởi hạn mức ví (giả định trần 100 triệu/tháng theo TT 40, **cần kiểm tra**), nên các vụ hàng tỷ được mô phỏng bằng nhiều lần chuyển hoặc nạp tiền từ ngân hàng rồi chuyển đi ngay.
+
+**Nhóm A: người 45+**
+| Mã | Kịch bản | Cách tiền đi | Tín hiệu sinh ra | Nguồn |
+|---|---|---|---|---|
+| `A1_fake_police` | Giả danh công an/viện kiểm sát: "liên quan rửa tiền, ma túy", bắt giữ bí mật, cắt liên lạc gia đình | Nạp tiền từ tiết kiệm/ngân hàng vào ví rồi chuyển ra trong 30 phút; 1–3 lần; 50–100% số dư | `on_call` 70%, người nhận mới, `topup_then_out`, chuyển buổi tối | [Báo Tin Tức](https://baotintuc.vn/thu-doan-gia-danh-cong-an-cao-buoc-rua-tien-van-khien-nhieu-nguoi-mat-tai-san-lon-post1403613.html), các vụ quầy ngân hàng 2026 ([Tuổi Trẻ](https://tuoitre.vn/nhan-vien-ngan-hang-phat-hien-bat-thuong-cuu-cu-ba-khoi-mat-200-trieu-dong-100261111100636405.htm)) |
+| `A2_fake_vneid` | "Cập nhật VNeID/định danh mức 2": cài app giả có quyền trợ năng, bị điều khiển từ xa | 2–4 lần trừ tiền liên tiếp trong vài phút, có thể không có cuộc gọi | `remote_access_app`, chuỗi chuyển nhanh, người nhận mới | [Công an TP.HCM](https://congan.com.vn/vu-an/phong-chong-toi-pham-tren-khong-gian-mang/cuoc-goi-cap-nhat-vneid-bay-lua-dao-nguoi-cao-tuoi_199323.html), [VNBA](https://vnba.org.vn/vi/ngan-hang-ngan-chan-nguy-co-mat-tien-do-bi-lua-cai-app-gia-mao-15263.htm) |
+| `A3_child_emergency` | "Con đang cấp cứu": giả giáo viên rồi giả nhân viên y tế, đòi viện phí gấp | 1 lần 20–100 triệu, ban ngày | `on_call`, người nhận mới, số tiền gấp nhiều lần trung vị | [VTV](https://vtv.vn/xa-hoi/tai-dien-lua-dao-phu-huynh-chuyen-tien-gap-vi-con-dang-cap-cuu-20241119114720115.htm), [Kenh14 07/2026](https://kenh14.vn/can-bo-khoa-cap-cuu-yeu-cau-chuyen-gap-100-trieu-de-cap-cuu-cho-con-gai-chi-ha-thi-vuon-sn-1982-lap-tuc-trinh-bao-cong-an-215260731123453226.chn) |
+| `A4_invest_romance` | Đầu tư sàn ảo / quan hệ tình cảm qua Telegram, Zalo | Nhận "lãi" nhỏ trước, rồi nạp tăng dần trong nhiều ngày | `inbound_bait`, chuỗi dài nhiều ngày, người nhận mới | [Tiền Phong](https://svvn.tienphong.vn/50-nan-nhan-cua-lua-dao-tai-chinh-la-sinh-vien-duoi-22-tuoi-post1842753.tpo) |
+
+**Nhóm B: sinh viên dưới 22**
+| Mã | Kịch bản | Cách tiền đi | Tín hiệu sinh ra | Nguồn |
+|---|---|---|---|---|
+| `B1_task_scam` | "Việc nhẹ lương cao", làm nhiệm vụ, đánh giá sản phẩm | Lần 1: 100k–500k, nhận lại ×1,1 "hoa hồng"; lần 2–3: 1–5 triệu; rồi "tài khoản bị treo" đòi nạp thêm hàng chục triệu; vài giờ đến vài ngày; cùng 1 hoặc vài người nhận xoay vòng | `inbound_bait`, `chain_len`, `growth_ratio`, `cum_out_to_balance` | [Thanh Niên](https://thanhnien.vn/duoc-moi-lam-nhiem-vu-nhan-tien-mot-phu-nu-bi-lua-dao-hon-1-ti-dong-185240619152202899.htm), [BIDV](https://bidv.com.vn/bidv/ca-nhan/thong-bao/thay-doi-mang-luoi/canh-bao-lua-dao-lam-nhiem-vu-online-nhan-hoa-hong); khoảng thời gian `assumption: true` |
+| `B2_fake_school_fee` | Học bổng, giấy báo nhập học, việc làm thêm giả: đòi "phí hồ sơ", "ký quỹ" | 1–2 lần, vài trăm nghìn đến vài triệu (`assumption: true`), mùa tháng 8–9 | Người nhận mới, giờ bình thường, tín hiệu yếu → ca khó | [Công an Lâm Đồng](https://congan.lamdong.gov.vn/canh-bao-cac-thu-doan-lua-dao-chiem-doat-tai-san-trong-mua-tuyen-sinh-nam-2026-N8709.aspx), [VTV 08/2026](https://vtv.vn/cong-an-canh-bao-hang-loat-chieu-lua-nham-vao-tan-sinh-vien-mua-nhap-hoc-10026080111470764.htm) |
+| `B3_fake_police_student` | Giả công an với sinh viên: chuyển nhỏ trước, rồi đòi khoản lớn "chứng minh trong sạch" | ~1 triệu, rồi yêu cầu vượt số dư | `on_call`, bước nhảy số tiền lớn | [CafeF 10/2026](https://cafef.vn/mot-sinh-vien-suyt-mat-300-trieu-dong-de-chung-minh-trong-sach-188261001133622693.chn) |
+| `B4_fake_friend` | Tài khoản Zalo/Facebook người quen bị chiếm, nhờ chuyển gấp | 1 lần 3–20 triệu | Người nhận mới dù "quen", gấp | [VnExpress](https://vnexpress.net/momo-dung-ai-quet-29-000-giao-dich-bat-thuong-moi-ngay-5078052.html) |
+
+**Liên nhóm (điểm riêng của mạng gia đình)**
+| Mã | Kịch bản | Cách tiền đi | Tín hiệu | Nguồn |
+|---|---|---|---|---|
+| `X1_online_kidnap` | "Bắt cóc online": sinh viên bị cô lập, ở trên Zoom 24/7; cha mẹ bị đòi tiền "chứng minh tài chính du học" hoặc "tiền chuộc" | Từ tài khoản **cha mẹ**: 100 triệu–1,2 tỷ, nhiều lần | Ở phía cha mẹ: người nhận mới, số tiền lớn, **thành viên khác trong gia đình vừa có cảnh báo** (`family_alert_24h`) | [Bộ Công an](https://bocongan.gov.vn/bai-viet/ngan-chan-vu-bat-coc-online-giai-cuu-sinh-vien-bi-lua-1-2-ty-dong-1791961413), [Dân Trí](https://dantri.com.vn/phap-luat/nam-sinh-o-tphcm-bi-bat-coc-online-nhom-lua-dao-doi-12-ty-dong-20261014131624639.htm) |
+
+**Ca dễ nhầm kiểu Việt Nam** (hard negatives):
+- Đóng học phí đầu kỳ (tháng 8–9, số tiền lớn, tới tài khoản trường đã từng chuyển).
+- Cha mẹ gửi tiền hằng tháng cho con (định kỳ, cùng người nhận).
+- Mừng cưới, phúng viếng (số tròn 500k–5 triệu, **người nhận mới**, cuối tuần).
+- Chơi hụi/họ, trả góp cho người quen (định kỳ, số tiền tăng dần nhẹ).
+- Mua hàng online lần đầu (vài trăm nghìn, người nhận mới).
+- Đang gọi điện cho người nhà trong lúc chuyển tiền cho chính người nhà đó.
+
+**Đặc trưng mới từ thư viện này:**
+- `topup_then_out`: vừa nạp tiền vào ví rồi chuyển gần hết ra trong 30 phút.
+- `rapid_debits`: số lần chuyển trong 10 phút.
+- `family_alert_24h`: một thành viên khác trong gia đình vừa có cảnh báo HIGH/CRITICAL. Đây là đặc trưng chỉ mạng gia đình mới có. `api/` tính rồi gửi dạng 0/1, không gửi thông tin của người kia.
+- Nội dung chuyển khoản không gửi sang `risk/` (PII). Nếu cần, `api/` chỉ gửi cờ `note_risky_keyword` (có chữ như "xác minh", "phong tỏa", "chứng minh tài sản", "phí kích hoạt").
 
 **Dataset công khai dùng làm mẫu tham khảo** (lấy thống kê để hiệu chỉnh hành vi *bình thường*, không train trực tiếp, không đưa dữ liệu gốc vào repo):
 | Dataset | Lấy gì | Giấy phép |

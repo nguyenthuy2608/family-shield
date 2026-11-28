@@ -464,16 +464,22 @@ footer { border-top: 1px solid var(--line); padding-top: 24px; font-size: 0.8125
       </div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>Kịch bản</th><th>Cách tiền đi</th><th>Tín hiệu chính</th></tr></thead>
+          <thead><tr><th>Kịch bản Việt Nam</th><th>Cách tiền đi</th><th>Tín hiệu chính</th></tr></thead>
           <tbody>
-            <tr><td><b>Giả danh công an / VNeID</b></td><td>1–3 lần, 50–100% số dư</td><td>Đang gọi, người nhận mới. 30% phiên không có cuộc gọi</td></tr>
-            <tr><td><b>Task scam</b></td><td>Nhận "hoa hồng" mồi, rồi 3–8 lần, mỗi lần ×1,5–3, cách 5–60 phút</td><td><span class="mono">inbound_bait</span>, <span class="mono">chain_len</span>, <span class="mono">growth_ratio</span></td></tr>
-            <tr><td><b>Con cấp cứu</b></td><td>20–100 triệu, gấp</td><td>Người nhận mới, số tiền bất thường</td></tr>
-            <tr><td><b>Ca dễ nhầm</b> (~3%)</td><td>Chuyển lớn cho người quen, học phí, trả nợ tăng dần</td><td>Dạy model không báo nhầm</td></tr>
+            <tr><td><b>A1 · Giả công an</b><br><span class="src">"rửa tiền, ma túy", giữ bí mật</span></td><td>Nạp từ tiết kiệm rồi chuyển ra trong 30 phút; 1–3 lần</td><td>Đang gọi, <span class="mono">topup_then_out</span>, người nhận mới</td></tr>
+            <tr><td><b>A2 · VNeID giả</b></td><td>App có quyền trợ năng, 2–4 lần trừ tiền trong vài phút</td><td><span class="mono">remote_access_app</span>, <span class="mono">rapid_debits</span></td></tr>
+            <tr><td><b>A3 · Con cấp cứu</b></td><td>1 lần 20–100 triệu, gấp</td><td>Đang gọi, số tiền gấp nhiều lần trung vị</td></tr>
+            <tr><td><b>A4 · Đầu tư, tình cảm</b></td><td>"Lãi" nhỏ trước, nạp tăng dần nhiều ngày</td><td><span class="mono">inbound_bait</span>, chuỗi dài</td></tr>
+            <tr><td><b>B1 · Làm nhiệm vụ</b></td><td>500k nhận lại 550k → 1–5 triệu → "tài khoản bị treo"</td><td><span class="mono">chain_len</span>, <span class="mono">growth_ratio</span></td></tr>
+            <tr><td><b>B2 · Học bổng, phí hồ sơ giả</b></td><td>1–2 lần nhỏ, mùa nhập học</td><td>Tín hiệu yếu, ca khó</td></tr>
+            <tr><td><b>B3 · Giả công an với SV</b></td><td>~1 triệu rồi đòi khoản vượt số dư</td><td>Đang gọi, bước nhảy số tiền</td></tr>
+            <tr><td><b>B4 · Người quen bị chiếm Zalo</b></td><td>1 lần 3–20 triệu</td><td>Người nhận mới, gấp</td></tr>
+            <tr><td><b>X1 · Bắt cóc online</b><br><span class="src">con bị cô lập, cha mẹ chuyển tiền</span></td><td>Từ tài khoản cha mẹ, 100 triệu–1,2 tỷ</td><td><span class="mono">family_alert_24h</span>: chỉ mạng gia đình mới có</td></tr>
+            <tr><td><b>Ca dễ nhầm</b></td><td>Học phí, gửi tiền cho con, mừng cưới, hụi/họ, mua online lần đầu</td><td>Dạy model không báo nhầm</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="src">Nhãn: mọi bước của một phiên lừa đều là 1, kể cả bước nhỏ đầu tiên. Khoảng cách thời gian task scam là giả định, chưa có số liệu Việt Nam.</p>
+      <p class="src">Tham số lấy từ các vụ có thật (Bộ Công an, Tuổi Trẻ, Thanh Niên, VTV, Dân Trí…), link nằm trong <span class="mono">scenarios.yaml</span>. Nhãn: mọi bước của một phiên lừa đều là 1. Khoảng cách thời gian task scam và số tiền B2 là giả định.</p>
       <div class="panel flat" style="display:grid;gap:12px">
         <h3>Dataset công khai làm mẫu cho hành vi bình thường</h3>
         <p class="muted" style="font-size:.9rem">Chỉ lấy thống kê tổng hợp qua <span class="mono">calibrate.py</span> → <span class="mono">normal_profile.json</span>. Không train trực tiếp, không đưa dữ liệu gốc vào repo.</p>
