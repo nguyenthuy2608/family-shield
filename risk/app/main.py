@@ -1,8 +1,11 @@
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, field_validator
 
+from app import assist as assist_mod
+from app import coach as coach_mod
+from app.agents.context import ContextError
 from app import explain as explain_mod
 from app.reasons import TRIGGERS
 
@@ -40,3 +43,53 @@ class ExplainRequest(BaseModel):
 @app.post("/explain")
 def explain(req: ExplainRequest) -> dict:
     return explain_mod.explain(req.reason_codes, req.audience)
+
+
+class CoachQuestionsRequest(BaseModel):
+    reason_codes: list[str] = []
+
+
+class CoachAnswer(BaseModel):
+    question_id: str
+    button: Literal["yes", "no", "none"] = "none"
+    text: str | None = None
+
+
+class CoachParseRequest(BaseModel):
+    answers: list[CoachAnswer]
+
+
+@app.post("/coach/questions")
+def coach_questions(req: CoachQuestionsRequest) -> dict:
+    return {"questions": coach_mod.questions(req.reason_codes), "disclaimer": coach_mod.DISCLAIMER}
+
+
+@app.post("/coach/parse")
+def coach_parse(req: CoachParseRequest) -> dict:
+    return coach_mod.parse([a.model_dump() for a in req.answers])
+
+
+class SignedContext(BaseModel):
+    ctx: dict
+    sig: str
+
+
+class AssistChatRequest(SignedContext):
+    question: str
+    history: list[dict] = []
+
+
+@app.post("/assist/brief")
+def assist_brief(req: SignedContext) -> dict:
+    try:
+        return assist_mod.brief(req.ctx, req.sig)
+    except ContextError as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+
+@app.post("/assist/chat")
+def assist_chat(req: AssistChatRequest) -> dict:
+    try:
+        return assist_mod.chat(req.ctx, req.sig, req.question, req.history)
+    except ContextError as e:
+        raise HTTPException(status_code=401, detail=str(e))

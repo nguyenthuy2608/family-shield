@@ -1,0 +1,44 @@
+# Knowledge: cách Family Shield hoạt động (nguồn: spec docs/superpowers/specs/2026-11-28-family-shield-design.md §6, §10).
+# Sửa qua PR có người duyệt; agent không tự sửa. source: internal = theo thiết kế sản phẩm.
+- id: hold
+  q: Giữ tiền là gì, bao lâu?
+  a: Ở mức rủi ro cao nhất, giao dịch được giữ lại một thời gian (15 phút, bản demo 60 giây) để có thời gian kiểm tra. Người chuyển có thể huỷ bất kỳ lúc nào.
+  keywords: [giu tien, giu lai, bao lau, cho, thoi gian, huy]
+  source: internal
+  last_verified: 2026-11-29
+- id: decision
+  q: Ai quyết định cuối cùng?
+  a: Người chuyển tiền luôn là người quyết định cuối cùng. Phản hồi của người thân chỉ để tham khảo, người thân không chặn hay giải phóng tiền.
+  keywords: [quyet dinh, chan, giai phong, ai quyet, co the chan]
+  source: internal
+  last_verified: 2026-11-29
+- id: consent
+  q: Người thân được xem những gì?
+  a: Chỉ những mục người được bảo vệ đã đồng ý chia sẻ cho từng người thân - số tiền, tên người nhận đã che, tự báo khi rủi ro cao. Mặc định là tắt và có thể rút lại bất kỳ lúc nào.
+  keywords: [dong y, xem duoc, chia se, quyen, rut lai, so tien]
+  source: internal
+  last_verified: 2026-11-29
+- id: privacy
+  q: Dữ liệu nào được gửi đi?
+  a: Hệ thống không gửi số tài khoản đầy đủ, nội dung chuyển khoản hay nội dung trò chuyện cho người thân. Nội dung trò chuyện không được dùng để huấn luyện AI.
+  keywords: [du lieu, rieng tu, bao mat, gui di, so tai khoan, huan luyen]
+  source: internal
+  last_verified: 2026-11-29
+- id: turn_off
+  q: Làm sao tắt hoặc đổi người bảo vệ?
+  a: Người được bảo vệ có thể tắt từng mục đồng ý hoặc gỡ người bảo vệ trong phần cài đặt gia đình; mọi thay đổi đều được ghi lại.
+  keywords: [tat, go, doi nguoi, cai dat, huy bao ve]
+  source: internal
+  last_verified: 2026-11-29
+- id: ai_limits
+  q: Trợ lý AI có chắc chắn không?
+  a: Trợ lý AI có thể sai. Mức rủi ro do mô hình chấm và luật an toàn quyết định, AI chỉ giải thích và gợi ý câu hỏi.
+  keywords: [chac chan, ai co sai, tin duoc, do chinh xac, may chac]
+  source: internal
+  last_verified: 2026-11-29
+- id: feedback
+  q: Chọn Lừa đảo / An toàn / Chưa rõ để làm gì?
+  a: Lựa chọn của người thân được gửi cho người chuyển để họ cân nhắc. Lựa chọn này không tự chặn hay cho qua giao dịch.
+  keywords: [lua dao an toan chua ro, chon, phan hoi, bam nut]
+  source: internal
+  last_verified: 2026-11-29

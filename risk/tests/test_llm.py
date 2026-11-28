@@ -9,15 +9,19 @@ from app import llm
 class FakeClient:
     """Mimics openai.OpenAI().chat.completions.create; records calls."""
 
-    def __init__(self, content='{"text": "ok"}', exc=None, tokens=(100, 20)):
+    def __init__(self, content='{"text": "ok"}', exc=None, tokens=(100, 20), script=None):
         self.calls, self.content, self.exc, self.tokens = [], content, exc, tokens
+        self.script = list(script) if script else None  # successive replies; last one repeats
         self.chat = SimpleNamespace(completions=SimpleNamespace(create=self._create))
 
     def _create(self, **kw):
         self.calls.append(kw)
         if self.exc:
             raise self.exc
-        msg = SimpleNamespace(content=self.content)
+        content = self.content
+        if self.script:
+            content = self.script.pop(0) if len(self.script) > 1 else self.script[0]
+        msg = SimpleNamespace(content=content)
         usage = SimpleNamespace(prompt_tokens=self.tokens[0], completion_tokens=self.tokens[1])
         return SimpleNamespace(choices=[SimpleNamespace(message=msg)], usage=usage)
 
