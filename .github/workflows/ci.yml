@@ -25,3 +25,11 @@ jobs:
           python3 -c "import json;print(json.dumps(json.load(open('risk/demo/scenes.json'))['scene1']['steps'][0]['request']))" > scene1.json
           curl -s localhost:8001/score -H 'content-type: application/json' -d @scene1.json | tee out.json
           python3 -c "import json,sys; b=json.load(open('out.json')); sys.exit(0 if b['level']=='CRITICAL' and b['engine']=='model' else 1)"
+  secrets-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

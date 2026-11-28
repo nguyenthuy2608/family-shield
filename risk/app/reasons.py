@@ -50,9 +50,14 @@ def code_contributions(contrib: dict[str, float], f: dict[str, float]) -> dict[s
     return {c: v for c, v in per_code.items() if TRIGGERS[c](f)}
 
 
+MIN_CODE_SHARE = 0.10  # a code must carry >= 10% of the positive contribution to be stated (the top one always is)
+
+
 def top_reasons(contrib: dict[str, float], f: dict[str, float], k: int = MAX_CODES) -> list[str]:
     per_code = code_contributions(contrib, f)
-    return sorted(per_code, key=per_code.get, reverse=True)[:k]
+    ranked = sorted(per_code, key=per_code.get, reverse=True)
+    total = sum(per_code.values())
+    return [c for i, c in enumerate(ranked[:k]) if i == 0 or per_code[c] >= MIN_CODE_SHARE * total]
 
 
 def apply_floors(f: dict[str, float], score: int, codes: list[str]) -> tuple[int, list[str]]:
