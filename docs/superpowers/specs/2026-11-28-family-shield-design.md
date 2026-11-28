@@ -54,7 +54,7 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 
 **Gia đình và đồng ý:** quan hệ bảo vệ có hướng, nhiều-nhiều. Đồng ý đặt theo cặp (người được bảo vệ, người bảo vệ) cho 3 mục: số tiền, tên người nhận (đã che), tự báo. Người mới mặc định tắt; mọi thay đổi ghi `consent_events`. Endpoint `PUT /protections/{protected_id}/{protector_id}`.
 
-**Demo:** seed 1 gia đình (Mẹ 58t; Con đi làm 30t, Con SV 20t bảo vệ Mẹ; Mẹ bảo vệ Con SV), đồng ý đã bật, chọn "Tôi là…". `POST /demo/sessions` tạo gia đình riêng cho mỗi phiên trình duyệt; SSE lọc theo `family_id`. Đồng hồ giả lập theo phiên (21:30).
+**Demo:** bảng giả lập tín hiệu có thêm công tắc "Thiết bị mới"; seed sẵn vài tài khoản nhận lừa (mới mở, nhiều người gửi, đã bị báo cáo). Seed 1 gia đình (Mẹ 58t; Con đi làm 30t, Con SV 20t bảo vệ Mẹ; Mẹ bảo vệ Con SV), đồng ý đã bật, chọn "Tôi là…". `POST /demo/sessions` tạo gia đình riêng cho mỗi phiên trình duyệt; SSE lọc theo `family_id`. Đồng hồ giả lập theo phiên (21:30).
 
 ## 7. Mô hình
 **Đặc trưng** (một nguồn: `risk/app/features.py`, dùng chung cho train và chấm; ↑ = ràng buộc tăng đơn điệu):
@@ -62,16 +62,23 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 |---|---|
 | Giao dịch | `amount_to_balance`↑, `amount_vs_user_median`, `is_new_recipient`, `recipient_flagged`↑, `hour` |
 | Chuỗi $(u,r)$, 24h | `chain_len`↑, `growth_ratio`↑, `monotonic_frac`, `cum_out_to_balance`↑, `inbound_bait`, `rapid_debits`↑ (10 phút), `topup_then_out`↑ (30 phút) |
-| Thiết bị (giả lập) | `on_call`↑, `remote_access_app`↑, `pasted_account` |
+| Người nhận (tổng hợp ở `api/`) | `recipient_account_age_days`, `recipient_unique_senders_24h`↑, `recipient_report_count`↑ |
+| Thiết bị (giả lập) | `on_call`↑, `remote_access_app`↑, `pasted_account`, `new_device`↑ |
 | Gia đình | `family_alert_24h`↑ (thành viên khác có HIGH/CRITICAL trong 24h; 0/1) |
 | Hỏi lại | `coached`↑, `secrecy_requested`↑, `urgency_pressure`↑ |
 | Nội dung | `note_risky_keyword`↑ (cờ do `api/` tính; nội dung không rời `api/`) |
 
 **Ước lượng:** LightGBM nhị phân → hiệu chuẩn isotonic trên validation → $p_t$. Ngưỡng chọn theo tỷ lệ cảnh báo trên giao dịch bình thường: MEDIUM ≤ 3%, HIGH ≤ 1%, CRITICAL ≤ 0,2%; $s_t$ nội suy tuyến tính từng đoạn để các ngưỡng rơi vào 30/60/80.
 
-**Sàn luật:** $s_t = \max(s^{model}_t, s^{floor}_t)$, trong `risk/app/floors.py`: `recipient_flagged` → ≥ 80; `coached = 1` ∧ ≥ 1 reason code khác → ≥ 80.
+**Sàn luật:** $s_t = \max(s^{model}_t, s^{floor}_t)$, trong `risk/app/floors.py`:
+- `recipient_flagged` → ≥ 80.
+- `coached = 1` ∧ ≥ 1 reason code khác → ≥ 80.
+- `recipient_report_count` ≥ 3 → ≥ 60.
+- `recipient_account_age_days` < 7 ∧ `recipient_unique_senders_24h` ≥ 5 (mẫu tài khoản trung gian) → ≥ 80.
 
-**Giải thích:** SHAP TreeExplainer; đóng góp dương gộp theo bảng ánh xạ → tối đa 3 mã trong {`ON_CALL_DURING_TRANSFER`, `REMOTE_ACCESS_ACTIVE`, `NEW_RECIPIENT`, `HIGH_AMOUNT_RATIO`, `ESCALATING_CHAIN`, `FLAGGED_RECIPIENT`, `TOPUP_THEN_OUT`, `FAMILY_ALERT`, `LATE_NIGHT`, `UNUSUAL_AMOUNT`, `COACHING_SIGNS`}.
+Đặc trưng người nhận chỉ là số tổng hợp do `api/` tính từ dữ liệu của chính ví; không gửi danh tính người gửi khác. Hard negative bổ sung: tiểu thương mới mở tài khoản, nhận tiền từ nhiều khách (tuổi tài khoản thấp, nhiều người gửi, số tiền nhỏ, không bị báo cáo).
+
+**Giải thích:** SHAP TreeExplainer; đóng góp dương gộp theo bảng ánh xạ → tối đa 3 mã trong {`ON_CALL_DURING_TRANSFER`, `REMOTE_ACCESS_ACTIVE`, `NEW_RECIPIENT`, `HIGH_AMOUNT_RATIO`, `ESCALATING_CHAIN`, `FLAGGED_RECIPIENT`, `TOPUP_THEN_OUT`, `FAMILY_ALERT`, `LATE_NIGHT`, `UNUSUAL_AMOUNT`, `COACHING_SIGNS`, `NEW_RECIPIENT_ACCOUNT`, `MULE_PATTERN`, `REPORTED_RECIPIENT`, `NEW_DEVICE`}.
 
 **Tạo tác:** `risk/models/v1/{model.txt, features.json, thresholds.json, metrics.json}`; response trả `model_version`, `engine`. p95 < 100 ms.
 
@@ -80,7 +87,7 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 - *Hỏi lại (HIGH):* soạn 2–3 câu theo mã; parse trả lời → `coached`, `secrecy_requested`, `urgency_pressure` theo JSON schema; chỉ tăng; lỗi/hết quota → bộ câu cố định, nút Có → 1. Nếu $s_t$ mới ≥ 80 → CRITICAL.
 
 ## 8. Dữ liệu
-**Sinh:** 3.000 người dùng × 60 ngày ≈ 120k giao dịch; tỷ lệ lừa ≈ 1,5%; seed cố định. Chia 70/15/15 **theo người dùng**. Nhãn $y=1$ cho mọi bước của một phiên lừa. Hồ sơ bình thường lấy từ `normal_profile.json` (§8.3). Nhiễu: 1% giao dịch thường có `on_call`; 3% có `pasted_account`; 30% phiên A1 không có cuộc gọi; hard negatives ≈ 3%. Danh sách cảnh báo giả lập chứa 40% tài khoản lừa. Hạn mức ví giả định 100 triệu/tháng (TT 40, **cần kiểm tra**). Ghi `risk/data/DATA_CARD.md`.
+**Sinh:** 3.000 người dùng × 60 ngày ≈ 120k giao dịch; tỷ lệ lừa ≈ 1,5%; seed cố định. Chia 70/15/15 **theo người dùng**. Nhãn $y=1$ cho mọi bước của một phiên lừa. Hồ sơ bình thường lấy từ `normal_profile.json` (§8.3). Nhiễu: 1% giao dịch thường có `on_call`; 3% có `pasted_account`; 30% phiên A1 không có cuộc gọi; hard negatives ≈ 3%. Danh sách cảnh báo giả lập chứa 40% tài khoản lừa. Tài khoản nhận của kẻ gian: 60% mở dưới 7 ngày, nhận từ nhiều người gửi trong 24h, 30% đã bị báo cáo (`assumption: true`). Phiên lừa có `new_device` ở 15% (A2 cao hơn). Hạn mức ví giả định 100 triệu/tháng (TT 40, **cần kiểm tra**). Ghi `risk/data/DATA_CARD.md`.
 
 **8.2 Thư viện kịch bản Việt Nam** (`risk/data/scenarios.yaml`, mỗi mục có `sources`; `*` = giả định chưa có số liệu):
 | Mã | Kịch bản | Tham số | Tín hiệu | Nguồn |
@@ -139,12 +146,12 @@ Nguyên tắc tối thiểu hoá theo chặng:
 `pii_scrub()` (`risk/app/pii.py`): SĐT VN → `[SĐT]`; 8–19 chữ số → `[STK]`; CCCD 12 số → `[CCCD]`; email, URL; cụm viết hoa sau xưng hô (anh, chị, chú, cô, em, ông, bà) → `[TÊN]`; cắt 200 ký tự. Payload LLM dựng từ whitelist trường. Test: unit theo mẫu; property test chèn SĐT/STK ngẫu nhiên → đầu ra không còn dãy ≥ 8 chữ số; test whitelist. LLM dùng gói trả phí không train trên dữ liệu.
 
 ## 11. Thay đổi contract
-- `POST /score` thêm: `recipient_flagged`, `pasted_account`, `user_median_amount`, `recent_to_recipient[] {amount, at, direction}`, `topup_last_30m`, `family_alert_24h`, `note_risky_keyword`, `coaching {coached, secrecy_requested, urgency_pressure}`. Trả thêm: `engine`, `model_version`, `contributions`.
+- `POST /score` thêm: `recipient_flagged`, `recipient_account_age_days`, `recipient_unique_senders_24h`, `recipient_report_count`, `new_device`, `pasted_account`, `user_median_amount`, `recent_to_recipient[] {amount, at, direction}`, `topup_last_30m`, `family_alert_24h`, `note_risky_keyword`, `coaching {coached, secrecy_requested, urgency_pressure}`. Trả thêm: `engine`, `model_version`, `contributions`.
 - Mới ở `risk/`: `POST /coach/questions`, `POST /coach/parse`. Mới ở `api/`: `POST /transfers/{id}/coach`, `POST /demo/sessions`.
 - `confirm` khi `HELD` chỉ sau `hold_until`.
 
 ## 12. Demo
-- **Cảnh 1 (Con → Mẹ):** Mẹ đang gọi, chuyển 50 triệu → CRITICAL, giữ → Con đi làm nhận thông báo, chọn "Lừa đảo" → Mẹ huỷ.
+- **Cảnh 1 (Con → Mẹ):** Mẹ đang gọi, chuyển 50 triệu tới tài khoản mở 3 ngày, đã nhận từ 8 người lạ trong 24h → CRITICAL (mã có `MULE_PATTERN`), giữ → Con đi làm nhận thông báo, chọn "Lừa đảo" → Mẹ huỷ.
 - **Cảnh 2 (Mẹ → Con):** Con SV đã nhận 50k "hoa hồng"; chuyển 500k (LOW/MEDIUM) → 1,5 triệu (MEDIUM) → 4 triệu (HIGH) → hỏi lại, trả lời "Có người hướng dẫn" → CRITICAL → Mẹ nhận thông báo → Con huỷ.
 - Lệch mức kỳ vọng → chỉnh generator/hiệu chuẩn, không viết luật riêng cho demo.
 
