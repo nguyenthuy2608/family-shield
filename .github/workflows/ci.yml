@@ -27,6 +27,7 @@ jobs:
           python3 -c "import json,sys; b=json.load(open('out.json')); sys.exit(0 if b['level']=='CRITICAL' and b['engine']=='model' else 1)"
   secrets-scan:
     runs-on: ubuntu-latest
+    permissions: { contents: read, pull-requests: read }  # gitleaks-action lists the PR's commits
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
