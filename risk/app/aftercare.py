@@ -92,7 +92,7 @@ def fallback(skill: str, ctx: dict, observations: list[dict], p) -> tuple[str, l
 
 SPEC = AgentSpec(
     name="aftercare",
-    skills={"next_step": "Nêu MỘT bước cần làm ngay từ get_aftercare_steps (bước đầu chưa làm), kèm thời hạn.",
+    skills={"next_step": "Nêu đúng bước có order = 1 trong get_aftercare_steps (thứ tự đã tính theo thời gian đã trôi), kèm thời hạn.",
             "contacts": "Nêu số liên hệ chính thức có trong get_aftercare_steps; không nêu số nào khác.",
             "second_scam_warning": "Cảnh báo lừa đảo lần 2 theo bước second_scam.",
             "inform_family": "Gọi draft_guardian_message, đưa bản nháp để người dùng tự gửi."},
