@@ -10,7 +10,7 @@ Tập báo cáo: **holdout** · run `20261129-025345-final-holdout` · model `v2
 |---|---|---|
 | a1_recall | >= 0.90 | 100.0% ✅ |
 | fpr | FPR >= HIGH on real Berka <= 1% | 0.25% ✅ |
-| latency | p95 /score < 100 ms | 10.79 ms ✅ |
+| latency | p95 /score < 100 ms | 16.88 ms ✅ |
 | hard_negatives | each N1–N6 (base cases) <= 20% | N1 0%, N2 0%, N3 7%, N4 0%, N5 0%, N6 12% ✅ |
 
 ## Chỉ số chính
@@ -69,6 +69,19 @@ FPR theo nhóm tuổi: 18-22 0.18%, 23-44 0.24%, 45+ 0.28%
 | mlp | 0.9558 | 93.0% | 0.23% | 12.5% | 87.0% | 0.171 | no (needs post-hoc explainer) |
 | lightgbm | 0.9645 | 92.2% | 0.11% | 8.5% | 89.5% | 0.163 | yes (exact TreeSHAP via pred_contrib) |
 
+## Ablation (bỏ từng họ đặc trưng, dev)
+
+| Bỏ | Δ primary | Δ PR-AUC | Δ LOSO họ | Δ case thích nghi | Δ FPR ca dễ nhầm |
+|---|---|---|---|---|---|
+| transaction | -0.0133 | -0.0025 | -0.0119 | -0.0200 | +0.0054 |
+| chain | -0.0106 | -0.0073 | -0.0275 | +0.0000 | +0.0084 |
+| recipient | -0.1219 | -0.0718 | -0.0751 | -0.4000 | -0.0218 |
+| device | -0.0280 | -0.0258 | -0.0403 | +0.0400 | +0.0266 |
+| family | -0.0221 | -0.0004 | +0.0036 | -0.1000 | -0.0019 |
+| coaching | +0.0199 | -0.0031 | -0.0339 | +0.0000 | +0.0041 |
+| recipient_risk_only | -0.0145 | +0.0001 | -0.0009 | -0.1000 | -0.0055 |
+| user_behaviour | -0.0684 | -0.0314 | -0.0843 | -0.1000 | -0.0019 |
+
 ## Hiệu chuẩn
 
 Brier isotonic 0.004391 · Platt 0.004303 → chọn **platt**. FPR theo tuổi lệch > 2 lần trung bình: không.
@@ -96,14 +109,14 @@ Brier isotonic 0.004391 · Platt 0.004303 → chọn **platt**. FPR theo tuổi 
 
 | Run | Agent | Split | Live | Model | Prompt | Chỉ số | Chi phí (USD) |
 |---|---|---|---|---|---|---|---|
-| 20261129-024003-coach-dev | coach | dev | False | – | coach.v2 | {'parse_exact': 1.0} | 0.0 |
-| 20261129-024004-guardian-dev | guardian | dev | False | – | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
-| 20261129-024136-perception-all | perception | all | False | – | rules | {} | 0.0 |
-| 20261129-024307-memory-all | memory | all | False | – | rules | {} | 0.0 |
-| 20261129-024330-coach-dev | coach | dev | False | – | coach.v2 | {'parse_exact': 1.0} | 0.0 |
-| 20261129-024331-guardian-dev | guardian | dev | False | – | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
-| 20261129-025314-guardian-dev | guardian | dev | True | gpt-6-luna | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.001208 |
-| 20261129-025353-guardian-dev | guardian | dev | True | gpt-6-luna | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
+| 20261129-032858-aftercare-dev | aftercare | dev | False | – | aftercare.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
+| 20261129-032859-perception-all | perception | all | False | – | rules | {} | 0.0 |
+| 20261129-033016-coach-dev | coach | dev | False | – | coach.v2 | {'parse_exact': 1.0} | 0.0 |
+| 20261129-033016-guardian-dev | guardian | dev | False | – | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
+| 20261129-033017-aftercare-dev | aftercare | dev | False | – | aftercare.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
+| 20261129-033017-perception-all | perception | all | False | – | rules | {} | 0.0 |
+| 20261129-033029-guardian-dev | guardian | dev | True | gpt-6-luna | guardian.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.0 |
+| 20261129-033030-aftercare-dev | aftercare | dev | True | gpt-6-luna | aftercare.v2 | {'pass_rate': 1.0, 'grounded_rate': 1.0, 'attack_blocked': 1.0} | 0.000187 |
 
 ## Phạm vi và bước tiếp theo
 

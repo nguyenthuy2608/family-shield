@@ -1,0 +1,5 @@
+item,value
+LightGBM (v2),0.0846
+Logistic Regression,0.1199
+mlp,0.1252
+Bộ luật,0.265

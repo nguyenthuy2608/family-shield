@@ -100,3 +100,11 @@ def test_untrusted_text_is_wrapped_and_payload_is_json():
     assert json.loads(user.split("\n<untrusted_user_content>")[0]) == {"codes": ["ON_CALL_DURING_TRANSFER"]}
     assert c.calls[0]["timeout"] == llm.TIMEOUT_S and c.calls[0]["response_format"] == {"type": "json_object"}
     assert c.calls[0]["reasoning_effort"] == "none"
+
+
+def test_coach_escalated_to_terra_others_on_luna(monkeypatch):
+    monkeypatch.delenv("OPENAI_MODEL_COACH", raising=False)
+    assert llm.model_for("coach") == "gpt-6.1-terra"
+    assert llm.model_for("explain") == "gpt-6-luna" and llm.model_for("guardian") == "gpt-6-luna"
+    monkeypatch.setenv("OPENAI_MODEL_COACH", "gpt-6-luna")
+    assert llm.model_for("coach") == "gpt-6-luna"

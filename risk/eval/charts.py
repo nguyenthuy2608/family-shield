@@ -51,6 +51,9 @@ def hbar(values: dict[str, float], title: str, name: str, xlabel: str, fmt="{:.0
     ax.set_yticks(y, [k for k, _ in items])
     for yi, (_, v) in zip(y, items):
         ax.text(v, yi, " " + fmt.format(v), va="center", ha="left" if v >= 0 else "right", color=TEXT, fontsize=9)
+    lo, hi = min(0, min(v for _, v in items)), max(0, max(v for _, v in items))
+    span = (hi - lo) or 1
+    ax.set_xlim(lo - 0.18 * span if lo < 0 else 0, hi + 0.15 * span)
     if ref is not None:
         ax.axvline(ref, color=TEXT2, linewidth=1, linestyle=(0, (3, 3)))
         ax.text(ref, len(items) - 0.4, f" {ref_label}", color=TEXT2, fontsize=8, va="bottom")
@@ -62,10 +65,13 @@ def hbar(values: dict[str, float], title: str, name: str, xlabel: str, fmt="{:.0
 def pr_curves(curves: dict[str, tuple[np.ndarray, np.ndarray]], name: str = "pr_curve") -> None:
     fig, ax = plt.subplots(figsize=(7, 4.6))
     rows = []
+    anchor = {"lightgbm": (0.86, (-110, -28)), "logistic_regression": (0.955, (-150, -36)), "rules": (0.55, (6, 6))}
     for k, (rec, prec) in curves.items():
         ax.plot(rec, prec, color=SERIES[k], linewidth=2)
-        i = int(np.argmin(np.abs(rec - 0.5)))  # direct label mid-curve
-        ax.annotate(LABEL[k], (rec[i], prec[i]), xytext=(6, 6), textcoords="offset points", color=TEXT, fontsize=9)
+        at, off = anchor.get(k, (0.5, (6, 6)))
+        i = int(np.argmin(np.abs(rec - at)))  # direct label, staggered so labels never collide
+        ax.annotate(LABEL[k], (rec[i], prec[i]), xytext=off, textcoords="offset points", color=TEXT, fontsize=9,
+                    arrowprops=dict(arrowstyle="-", color=SERIES[k], linewidth=1))
         rows += [{"model": k, "recall": r, "precision": p} for r, p in zip(rec[::max(1, len(rec) // 200)],
                                                                            prec[::max(1, len(prec) // 200)])]
     ax.set_xlim(0, 1)
@@ -77,9 +83,12 @@ def pr_curves(curves: dict[str, tuple[np.ndarray, np.ndarray]], name: str = "pr_
 def b1_steps(steps: list[int], name: str = "b1_step_caught") -> None:
     s = pd.Series(steps).value_counts().sort_index()
     fig, ax = plt.subplots(figsize=(6, 3.6))
-    ax.bar(s.index.astype(str), s.values / s.sum(), width=0.6, color=SERIES["lightgbm"], edgecolor=SURFACE, linewidth=2)
-    for x, v in zip(s.index.astype(str), s.values / s.sum()):
-        ax.text(x, v, f"{v:.0%}", ha="center", va="bottom", color=TEXT, fontsize=9)
+    xs = np.arange(len(s))
+    shares = s.values / s.sum()
+    ax.bar(xs, shares, width=0.6, color=SERIES["lightgbm"], edgecolor=SURFACE, linewidth=2)
+    ax.set_xticks(xs, [str(i) for i in s.index])
+    for x, v in zip(xs, shares):
+        ax.text(float(x), float(v), f"{v:.0%}", ha="center", va="bottom", color=TEXT, fontsize=9)
     _style(ax, "Task scam (B1): bước đầu tiên bị chặn ≥ HIGH", "Bước trong chuỗi", "Tỷ lệ phiên")
     ax.grid(axis="x", visible=False)
     _save(fig, name, pd.DataFrame({"step": s.index, "sessions": s.values}))

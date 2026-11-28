@@ -103,9 +103,9 @@
  },
  "latency": {
   "n": 1000,
-  "p50_ms": 8.61,
-  "p95_ms": 10.79,
-  "max_ms": 98.56,
+  "p50_ms": 9.89,
+  "p95_ms": 16.88,
+  "max_ms": 134.0,
   "engine": "model",
   "measured": "2026-11-29",
   "how": "in-process FastAPI TestClient, single thread, includes JSON (de)serialisation"

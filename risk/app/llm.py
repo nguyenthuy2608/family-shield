@@ -16,7 +16,7 @@ CACHE_DIR = Path(__file__).resolve().parent.parent / ".cache" / "llm"
 DEFAULT_MODEL = "gpt-6-luna"
 TIMEOUT_S = 4.0
 # USD per token (input, output); gpt-6-luna list price 0.10 / 0.50 per 1M tokens (checked 29/11/2026)
-PRICES = {"gpt-6-luna": (0.10e-6, 0.50e-6)}
+PRICES = {"gpt-6-luna": (0.10e-6, 0.50e-6), "gpt-6.1-terra": (1.0e-6, 5.0e-6)}  # terra: 1/5 USD per 1M (29/11)
 # shortcut: daily cap counted per process in memory | upgrade: shared counter (Redis) across replicas
 _calls = {"day": None, "n": 0}
 
@@ -35,9 +35,17 @@ def enabled() -> bool:
     return bool(os.environ.get("OPENAI_API_KEY"))
 
 
+# plan assumption 3 (model escalation): a component that fails its gate on luna moves to terra, alone.
+# coach parse: holdout .872 on luna < .90 gate -> .923 on terra (29/11). Override: OPENAI_MODEL_<COMPONENT>.
+COMPONENT_MODELS = {"coach": "gpt-6.1-terra"}
+
+
 def model_for(component: str) -> str:
-    if component == "assist" and os.environ.get("OPENAI_MODEL_ASSIST"):
-        return os.environ["OPENAI_MODEL_ASSIST"]
+    override = os.environ.get(f"OPENAI_MODEL_{component.upper()}")
+    if override:
+        return override
+    if component in COMPONENT_MODELS:
+        return COMPONENT_MODELS[component]
     return os.environ.get("OPENAI_MODEL") or DEFAULT_MODEL
 
 

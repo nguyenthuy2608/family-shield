@@ -13,7 +13,8 @@ uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
 | Biến môi trường | Mặc định | Ý nghĩa |
 |---|---|---|
 | `OPENAI_API_KEY` | (trống) | Không có → mọi phần LLM chạy template, `llm_mode: "template"` |
-| `OPENAI_MODEL` / `OPENAI_MODEL_ASSIST` | `gpt-6-luna` | Model cho mọi việc / riêng chat trợ lý |
+| `OPENAI_MODEL` | `gpt-6-luna` | Model mặc định cho mọi việc LLM |
+| `OPENAI_MODEL_<COMPONENT>` | coach: `gpt-6.1-terra` | Ghi đè theo thành phần (`COACH`, `GUARDIAN`, `AFTERCARE`, `EXPLAIN`, `ASSIST`); coach dùng terra vì trượt cổng 90% trên luna |
 | `LLM_REASONING_EFFORT` | `none` | gpt-6-luna là model suy luận; `none` để không tốn token ẩn |
 | `LLM_DAILY_CAP` | 500 | Số lời gọi LLM tối đa/ngày (vượt → template, `cap_reached`) |
 | `LLM_BUDGET_USD` | (trống) | Trần chi phí khi chạy eval/phát triển (theo usage thật) |
