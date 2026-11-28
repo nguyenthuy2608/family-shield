@@ -20,7 +20,7 @@ docker compose up --build
 |---|---|---|
 | `web/` | Thuỳ (`@nguyenthuy2608`) – BA/UI-UX | Next.js, UI mobile, màn demo 2 điện thoại |
 | `api/` | Diệp Lai (`@dieplai`) – Backend | FastAPI + PostgreSQL, family, consent, transfer, verification, realtime |
-| `risk/` | Tuấn (`@tuantruong1607`) – AI | Risk score, reason codes, LLM explain, dataset |
+| `risk/` | Trường (`@tuantruong1607`) – AI | Risk score, reason codes, LLM explain, dataset |
 | `docs/` | Cả team | API contract, demo script, architecture |
 | `pitch/` | Thuỳ (`@nguyenthuy2608`) | Slide, video demo dự phòng |
 

@@ -26,7 +26,7 @@ Bối cảnh: >90% tiền mất trên MoMo do nạn nhân tự chuyển; ~50% n�
 - **Phản mục tiêu:** demo một chiều; LLM tự quyết rủi ro hoặc bịa lý do; câu trả lời "Không" làm giảm điểm; người thân chặn hoặc giải phóng tiền của người khác; link chết hoặc hết quota khi giám khảo dùng.
 
 ## 4. Ràng buộc
-3 người (AI: Tuấn · Backend: Diệp Lai · BA/UI-UX: Thuỳ), ~5 ngày. Không có dữ liệu thật. Web không đọc được trạng thái cuộc gọi → giả lập, pitch nói rõ app thật lấy từ SDK. Pháp lý: đồng ý tách mục đích, không mặc định, rút lại được, có log [R4]; ví được quy định trường hợp tạm dừng giao dịch (TT 40/2024 Đ.28), phải dừng ngay khi khách đề nghị (TT 15/2024 Đ.6). Secrets trong `.env`.
+3 người (AI: Trường · Backend: Diệp Lai · BA/UI-UX: Thuỳ), ~5 ngày. Không có dữ liệu thật. Web không đọc được trạng thái cuộc gọi → giả lập, pitch nói rõ app thật lấy từ SDK. Pháp lý: đồng ý tách mục đích, không mặc định, rút lại được, có log [R4]; ví được quy định trường hợp tạm dừng giao dịch (TT 40/2024 Đ.28), phải dừng ngay khi khách đề nghị (TT 15/2024 Đ.6). Secrets trong `.env`.
 
 ## 5. Phương án
 | Phương án | Kết quả |
@@ -42,7 +42,7 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 |---|---|---|
 | `web/` Next.js | Thuỳ | Hiển thị; `/demo` 2 khung điện thoại + bảng giả lập tín hiệu |
 | `api/` FastAPI + PostgreSQL | Diệp Lai | Gia đình, bảo vệ, đồng ý, giao dịch, giữ/huỷ, SSE |
-| `risk/` FastAPI | Tuấn | Đặc trưng, model, sàn luật, SHAP, LLM; không lưu trạng thái |
+| `risk/` FastAPI | Trường | Đặc trưng, model, sàn luật, SHAP, LLM; không lưu trạng thái |
 
 **Chính sách theo mức** (`api/`):
 | $L_t$ | $s_t$ | Hành động |
