@@ -1,0 +1,653 @@
+<title>Family Shield Blueprint</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: tài liệu kỹ thuật một cột rộng, mỗi phần chia lưới bất đối xứng 5/7 (nhãn trái, nội dung phải); màu hồng MoMo chỉ dùng để nhấn. */
+:root {
+  color-scheme: light;
+  --bg: #FAF8F9;
+  --surface: #FFFFFF;
+  --ink: #1D1A21;
+  --muted: #5F5A67;
+  --faint: #8C8693;
+  --line: #E8E2E6;
+  --line-strong: #D6CDD3;
+  --accent: #A3195B;
+  --accent-ink: #7E1246;
+  --accent-soft: #F8EAF1;
+  --low: #2E7A58;      --low-soft: #E6F3EC;
+  --medium: #9A6300;   --medium-soft: #FBF1DC;
+  --high: #B9501C;     --high-soft: #FCEBE1;
+  --critical: #B02335; --critical-soft: #FBE5E8;
+  --font-display: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --radius: 14px;
+  --shadow: 0 18px 40px -24px rgba(122, 20, 70, 0.18);
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.02em; }
+h1 { font-size: clamp(2rem, 4.6vw, 3.25rem); line-height: 1.08; font-weight: 700; }
+h2 { font-size: clamp(1.4rem, 2.6vw, 1.85rem); line-height: 1.2; font-weight: 650; }
+h3 { font-size: 1.05rem; font-weight: 600; letter-spacing: -0.01em; }
+p { margin: 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.eyebrow { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); font-weight: 500; }
+.lead { font-size: 1.125rem; color: var(--muted); max-width: 62ch; }
+.muted { color: var(--muted); }
+code, .code { font-family: var(--font-mono); font-size: 0.86em; background: var(--accent-soft); color: var(--accent-ink); padding: 0.08em 0.4em; border-radius: 6px; white-space: nowrap; }
+
+/* Header */
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 20px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.mark { width: 28px; height: 28px; border-radius: 8px; background: var(--accent); display: grid; place-items: center; }
+.toc { display: flex; gap: 4px 18px; flex-wrap: wrap; font-size: 0.875rem; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a:hover, .toc a:focus-visible { color: var(--accent); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: 1.15fr 1fr; gap: 48px; padding-block: 56px 40px; align-items: center; }
+.hero-copy { display: grid; gap: 20px; }
+.meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 0.8125rem; padding: 4px 10px; border: 1px solid var(--line-strong); border-radius: 999px; color: var(--muted); background: var(--surface); }
+.chip strong { color: var(--ink); font-weight: 600; }
+
+/* Section frame */
+section.block { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 40px; padding-block: 48px; border-top: 1px solid var(--line); }
+.block-head { display: grid; gap: 10px; align-content: start; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 16px); }
+.block-head p { color: var(--muted); font-size: 0.9375rem; }
+.block-body { display: grid; gap: 24px; min-width: 0; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow); min-width: 0; }
+.panel.flat { box-shadow: none; }
+
+/* Facts */
+.facts { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+.fact { display: grid; gap: 6px; padding: 20px 22px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); }
+.fact .num { font-family: var(--font-mono); font-size: 2rem; font-weight: 600; color: var(--accent); line-height: 1; }
+.fact.wide { grid-row: span 2; align-content: center; background: var(--accent-soft); border-color: transparent; }
+.fact.wide .quote { font-size: 1.125rem; font-weight: 500; line-height: 1.45; }
+.vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: center; }
+.vs .side { display: grid; gap: 4px; }
+.vs .side span { font-size: 0.8125rem; color: var(--muted); }
+.vs .sep { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 2px 8px; }
+.src { font-size: 0.8125rem; color: var(--faint); }
+
+/* Network SVG */
+.net svg { width: 100%; height: auto; display: block; }
+.net .node-bg { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.5; }
+.net .node-name { fill: var(--ink); font: 600 15px var(--font-display); }
+.net .node-sub { fill: var(--muted); font: 400 12px var(--font-body); }
+.net .edge { stroke: var(--accent); stroke-width: 2; fill: none; }
+.net .edge-label { fill: var(--accent-ink); font: 500 11.5px var(--font-mono); }
+.net .halo { fill: var(--accent-soft); }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 0.875rem; color: var(--muted); }
+
+/* Risk ladder */
+.ladder { display: grid; gap: 8px; }
+.rung { display: grid; grid-template-columns: 120px 76px minmax(0, 1fr); gap: 16px; align-items: center; padding: 14px 18px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); transition: transform .25s cubic-bezier(.16,1,.3,1), border-color .25s; }
+.rung:hover { transform: translateX(4px); }
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 600 0.75rem var(--font-mono); letter-spacing: 0.04em; padding: 4px 10px; border-radius: 999px; width: fit-content; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.lv-low .pill { color: var(--low); background: var(--low-soft); }
+.lv-medium .pill { color: var(--medium); background: var(--medium-soft); }
+.lv-high .pill { color: var(--high); background: var(--high-soft); }
+.lv-critical .pill { color: var(--critical); background: var(--critical-soft); }
+.lv-critical { border-color: var(--critical); }
+.rung .range { color: var(--muted); font-size: 0.875rem; }
+.rung .act { font-size: 0.9375rem; }
+.rung .act small { display: block; color: var(--muted); font-size: 0.8125rem; margin-top: 2px; }
+
+/* Architecture */
+.arch { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 14px; align-items: stretch; }
+.lane { display: grid; gap: 10px; align-content: start; padding: 18px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); position: relative; }
+.lane.ai { border-color: var(--accent); background: linear-gradient(180deg, var(--accent-soft), var(--surface) 55%); }
+.lane-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.owner { font: 500 0.75rem var(--font-mono); color: var(--muted); }
+.mod { padding: 10px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font-size: 0.875rem; display: grid; gap: 2px; }
+.mod b { font-weight: 600; font-size: 0.875rem; }
+.mod span { color: var(--muted); font-size: 0.8125rem; }
+.lane.ai .mod { background: var(--surface); }
+.flowline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wire { font: 500 0.8125rem var(--font-mono); color: var(--muted); padding: 10px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; display: flex; gap: 8px; align-items: center; }
+.wire svg { flex: none; color: var(--accent); }
+
+/* Pipeline */
+.pipe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; counter-reset: step; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.stage { padding: 20px 18px; display: grid; gap: 8px; align-content: start; border-right: 1px solid var(--line); position: relative; }
+.stage:last-child { border-right: 0; }
+.stage .k { font: 500 0.72rem var(--font-mono); color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+.stage p { font-size: 0.875rem; color: var(--muted); }
+.stage ul { margin: 0; padding-left: 1.1em; font-size: 0.8125rem; color: var(--muted); display: grid; gap: 2px; }
+.pipe-llm { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.guard { display: flex; gap: 10px; align-items: flex-start; font-size: 0.875rem; color: var(--muted); }
+.guard svg { flex: none; margin-top: 3px; color: var(--accent); }
+
+/* Tables */
+.tbl-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.875rem; min-width: 560px; }
+th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font: 600 0.75rem var(--font-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); background: var(--bg); }
+tr:last-child td { border-bottom: 0; }
+td.mono, td .mono { font-size: 0.8125rem; }
+
+/* Gates */
+.gates { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.gate { padding: 18px 20px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); display: grid; gap: 6px; }
+.gate .num { font: 600 1.6rem var(--font-mono); color: var(--ink); }
+.gate .num em { font-style: normal; color: var(--accent); }
+
+/* Demo scenes */
+.scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.scene { display: grid; gap: 14px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.steps li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 0.9rem; }
+.steps li:first-child { border-top: 0; }
+.steps .who { font: 500 0.75rem var(--font-mono); color: var(--muted); padding-top: 2px; }
+
+/* Simulator */
+.sim { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+.toggles { display: grid; gap: 8px; }
+.tg { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); cursor: pointer; font-size: 0.9rem; min-height: 44px; }
+.tg input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+.tg .w { font: 500 0.75rem var(--font-mono); color: var(--faint); }
+.readout { display: grid; gap: 12px; padding: 20px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--surface); position: sticky; top: 16px; }
+.score { font: 600 3rem var(--font-mono); line-height: 1; }
+.bar { height: 8px; border-radius: 999px; background: linear-gradient(90deg, var(--low) 0 30%, var(--medium) 30% 60%, var(--high) 60% 80%, var(--critical) 80% 100%); position: relative; opacity: .9; }
+.bar i { position: absolute; top: -5px; width: 4px; height: 18px; border-radius: 2px; background: var(--ink); transform: translateX(-2px); transition: left .35s cubic-bezier(.16,1,.3,1); }
+.codes { display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px; }
+.codes code { white-space: normal; }
+
+/* Priority list */
+.cutlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; counter-reset: cut; }
+.cutlist li { counter-increment: cut; display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); font-size: 0.9375rem; }
+.cutlist li::before { content: counter(cut); font: 600 0.8125rem var(--font-mono); color: var(--accent); }
+.keep { display: flex; flex-wrap: wrap; gap: 8px; }
+.keep span { font-size: 0.8125rem; padding: 5px 10px; border-radius: 8px; background: var(--low-soft); color: var(--low); font-weight: 500; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+footer { border-top: 1px solid var(--line); padding-top: 24px; font-size: 0.8125rem; color: var(--faint); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* Load-in: bắt đầu từ trạng thái nhìn thấy được */
+@keyframes rise { from { transform: translateY(8px); } to { transform: none; } }
+.block-body > * { animation: rise .6s cubic-bezier(.16,1,.3,1) both; }
+.block-body > *:nth-child(2) { animation-delay: .06s; }
+.block-body > *:nth-child(3) { animation-delay: .12s; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+@media (max-width: 960px) {
+  .hero, section.block { grid-template-columns: 1fr; gap: 24px; }
+  .block-head { position: static; }
+  .arch { grid-template-columns: 1fr; }
+  .pipe { grid-template-columns: 1fr 1fr; }
+  .stage:nth-child(2) { border-right: 0; }
+  .stage:nth-child(-n+2) { border-bottom: 1px solid var(--line); }
+}
+@media (max-width: 640px) {
+  .facts, .gates, .scenes, .two, .pipe-llm, .sim, .flowline { grid-template-columns: 1fr; }
+  .fact.wide { grid-row: auto; }
+  .pipe { grid-template-columns: 1fr; }
+  .stage { border-right: 0; border-bottom: 1px solid var(--line); }
+  .stage:last-child { border-bottom: 0; }
+  .rung { grid-template-columns: 1fr; gap: 6px; }
+  .vs { grid-template-columns: 1fr; }
+  .readout { position: static; }
+  .steps li { grid-template-columns: 1fr; gap: 2px; }
+}
+</style>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      </span>
+      MoMo Family Shield
+    </div>
+    <nav class="toc" aria-label="Mục lục">
+      <a href="#van-de">Vấn đề</a>
+      <a href="#mang-luoi">Mạng lưới</a>
+      <a href="#muc-rui-ro">Mức rủi ro</a>
+      <a href="#kien-truc">Kiến trúc</a>
+      <a href="#ai">AI</a>
+      <a href="#du-lieu">Dữ liệu</a>
+      <a href="#pii">PII</a>
+      <a href="#danh-gia">Đánh giá</a>
+      <a href="#demo">Demo</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="hero-copy">
+      <span class="eyebrow">High-level design · bản 28/11/2026</span>
+      <h1>AI nhận ra lúc bạn bị dẫn dắt, và kéo người thân vào trước khi tiền đi.</h1>
+      <p class="lead">Mạng lưới gia đình bảo vệ lẫn nhau hai chiều. Mỗi giao dịch được chấm rủi ro tự động; ở mức nguy hiểm nhất, giao dịch được giữ lại và người thân đã được đồng ý từ trước nhận thông báo ngay.</p>
+      <div class="meta">
+        <span class="chip">Nộp và đóng băng <strong>03/12/2026</strong></span>
+        <span class="chip">AI <strong>Tuấn</strong></span>
+        <span class="chip">Backend <strong>Diệp Lai</strong></span>
+        <span class="chip">BA / UI-UX <strong>Thuỳ</strong></span>
+      </div>
+    </div>
+    <div class="panel" aria-label="Tóm tắt một giao dịch bị giữ">
+      <div style="display:grid;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <span class="eyebrow" style="color:var(--muted)">Giao dịch của Mẹ · 21:34</span>
+          <span class="pill" style="color:var(--critical);background:var(--critical-soft)">CRITICAL · 91</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+          <span style="font-size:1.75rem;font-weight:700" class="mono">48.500.000 ₫</span>
+          <span class="muted" style="font-size:.875rem">tới ••• 4721 (người nhận mới)</span>
+        </div>
+        <div class="codes"><code>ON_CALL_DURING_TRANSFER</code><code>NEW_RECIPIENT</code><code>HIGH_AMOUNT_RATIO</code></div>
+        <p style="font-size:.9375rem">Bạn đang nghe điện thoại trong lúc chuyển gần hết số dư cho một người lạ. Công an không bao giờ yêu cầu chuyển tiền qua ví.</p>
+        <div style="display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;padding-top:12px;border-top:1px solid var(--line)">
+          <span style="font-size:.875rem">Đã báo <strong>Minh Khoa</strong> và <strong>Bảo Ngân</strong>. Giữ còn <span class="mono">14:12</span></span>
+          <span class="pill" style="color:var(--accent);background:var(--accent-soft)">engine: model</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section class="block" id="van-de">
+    <div class="block-head">
+      <span class="eyebrow">Vấn đề</span>
+      <h2>Nạn nhân tự tay chuyển tiền</h2>
+      <p>Sinh trắc học không chặn được, vì người bấm chuyển là chính chủ.</p>
+    </div>
+    <div class="block-body">
+      <div class="facts">
+        <div class="fact wide">
+          <div class="vs">
+            <div class="side"><span>Công an và NHNN khuyên</span><div class="quote">"Hỏi ý kiến người thân"</div></div>
+            <span class="sep">ngược</span>
+            <div class="side"><span>Kẻ gian yêu cầu</span><div class="quote">"Cắt liên lạc với gia đình"</div></div>
+          </div>
+          <p class="src" style="margin-top:10px">Chưa có ví hay ngân hàng Việt Nam nào đưa người thân vào đúng lúc chuyển tiền.</p>
+        </div>
+        <div class="fact"><span class="num">&gt;90%</span><p>số tiền bị lừa trên MoMo do nạn nhân tự chuyển</p><span class="src">MoMo, 05/2026</span></div>
+        <div class="fact"><span class="num">~50%</span><p>nạn nhân trên MoMo là sinh viên dưới 22 tuổi</p><span class="src">MoMo, 05/2026</span></div>
+      </div>
+      <p class="muted" style="font-size:.9375rem;max-width:70ch">NHNN đã bắt ngân hàng áp thời gian chờ 24h cho người nhận mới trên 400 triệu (Công văn 6190). Family Shield phủ phần còn lại: số tiền nhỏ và vừa trên ví, nơi sinh viên bị lừa vài triệu mỗi lần.</p>
+    </div>
+  </section>
+
+  <section class="block" id="mang-luoi">
+    <div class="block-head">
+      <span class="eyebrow">Mạng lưới</span>
+      <h2>Bảo vệ hai chiều</h2>
+      <p>Không có vai trò cố định theo tuổi. Mỗi người tự chọn ai bảo vệ mình và chia sẻ đến đâu.</p>
+    </div>
+    <div class="block-body">
+      <div class="panel net">
+        <svg viewBox="0 0 720 330" role="img" aria-label="Sơ đồ: Con đi làm và Con sinh viên bảo vệ Mẹ, Mẹ bảo vệ Con sinh viên">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0 0L10 5L0 10z" fill="#A3195B"/>
+            </marker>
+          </defs>
+          <circle class="halo" cx="360" cy="78" r="62"/>
+          <rect class="node-bg" x="280" y="40" width="160" height="76" rx="14"/>
+          <text class="node-name" x="360" y="72" text-anchor="middle">Mẹ · 58t</text>
+          <text class="node-sub" x="360" y="94" text-anchor="middle">Kiểu A: giả danh công an</text>
+
+          <rect class="node-bg" x="40" y="222" width="190" height="76" rx="14"/>
+          <text class="node-name" x="135" y="254" text-anchor="middle">Con đi làm · 30t</text>
+          <text class="node-sub" x="135" y="276" text-anchor="middle">Người bảo vệ</text>
+
+          <rect class="node-bg" x="490" y="222" width="190" height="76" rx="14"/>
+          <text class="node-name" x="585" y="254" text-anchor="middle">Con sinh viên · 20t</text>
+          <text class="node-sub" x="585" y="276" text-anchor="middle">Kiểu B: task scam</text>
+
+          <path class="edge" d="M175 220 C 200 160, 240 120, 278 100" marker-end="url(#arr)"/>
+          <text class="edge-label" x="150" y="150">bảo vệ</text>
+
+          <path class="edge" d="M548 220 C 520 168, 480 132, 442 108" marker-end="url(#arr)"/>
+          <text class="edge-label" x="530" y="150">bảo vệ</text>
+
+          <path class="edge" d="M420 120 C 470 170, 520 200, 560 220" marker-end="url(#arr)" stroke-dasharray="5 5"/>
+          <text class="edge-label" x="420" y="196">bảo vệ</text>
+        </svg>
+        <div class="legend">
+          <span>Mũi tên: người bảo vệ → người được bảo vệ</span>
+          <span>Mẹ vừa được bảo vệ, vừa bảo vệ con út</span>
+        </div>
+      </div>
+      <div class="two">
+        <div class="panel flat">
+          <h3>Đồng ý theo từng người bảo vệ</h3>
+          <p class="muted" style="font-size:.9rem;margin-top:6px">Bật/tắt riêng: chia sẻ số tiền, tên người nhận (đã che), tự báo khi CRITICAL. Người mới mặc định tắt hết; mọi thay đổi ghi vào <code>consent_events</code>. Người thân không chặn được và không tự giải phóng được tiền của người khác.</p>
+        </div>
+        <div class="panel flat">
+          <h3>Đơn giản cho demo</h3>
+          <p class="muted" style="font-size:.9rem;margin-top:6px">Gia đình có sẵn từ seed, đồng ý đã bật. Không đăng nhập thật, chọn "Tôi là…". Mỗi phiên trình duyệt có gia đình riêng, nên nhiều giám khảo dùng cùng lúc không đụng nhau.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="muc-rui-ro">
+    <div class="block-head">
+      <span class="eyebrow">Mức rủi ro</span>
+      <h2>Bốn mức, bốn cách xử lý</h2>
+      <p>AI chỉ chấm điểm. Quyết định giữ, cảnh báo hay báo người thân nằm ở backend.</p>
+    </div>
+    <div class="block-body">
+      <div class="ladder">
+        <div class="rung lv-low"><span class="pill">LOW</span><span class="range mono">0–29</span><span class="act">Cho qua</span></div>
+        <div class="rung lv-medium"><span class="pill">MEDIUM</span><span class="range mono">30–59</span><span class="act">Cảnh báo kèm lý do dễ hiểu</span></div>
+        <div class="rung lv-high"><span class="pill">HIGH</span><span class="range mono">60–79</span><span class="act">AI hỏi lại 2–3 câu trước khi nút "Tiếp tục" bật<small>Có nút "Nhờ người thân kiểm tra". Trả lời làm điểm vượt 80 thì lên CRITICAL ngay.</small></span></div>
+        <div class="rung lv-critical"><span class="pill">CRITICAL</span><span class="range mono">80–100</span><span class="act">Giữ giao dịch 15 phút và tự báo người thân<small>Phản hồi của người thân chỉ để tham khảo, vẫn chờ đủ thời gian giữ. Người dùng huỷ được bất cứ lúc nào.</small></span></div>
+      </div>
+      <p class="src">Cơ sở pháp lý: TT 40/2024 Điều 28 (ví quy định các trường hợp tạm dừng), TT 15/2024 Điều 6 (dừng ngay khi khách đề nghị). Chưa phải ý kiến luật sư.</p>
+    </div>
+  </section>
+
+  <section class="block" id="kien-truc">
+    <div class="block-head">
+      <span class="eyebrow">Kiến trúc</span>
+      <h2>Ba dịch vụ, một ranh giới rõ</h2>
+      <p>Frontend chỉ hiển thị. Backend giữ dữ liệu và luật nghiệp vụ. Risk không lưu trạng thái.</p>
+    </div>
+    <div class="block-body">
+      <div class="arch">
+        <div class="lane">
+          <div class="lane-head"><h3>web</h3><span class="owner">Thuỳ</span></div>
+          <div class="mod"><b>Next.js + Tailwind</b><span>Mobile web, khung điện thoại</span></div>
+          <div class="mod"><b>/demo</b><span>2 điện thoại cạnh nhau + bảng giả lập tín hiệu</span></div>
+          <div class="mod"><b>Màn chính</b><span>Chuyển tiền, cảnh báo, AI hỏi lại, xác minh, đồng ý</span></div>
+        </div>
+        <div class="lane">
+          <div class="lane-head"><h3>api</h3><span class="owner">Diệp Lai</span></div>
+          <div class="mod"><b>FastAPI + PostgreSQL</b><span>Gia đình, bảo vệ, đồng ý, giao dịch</span></div>
+          <div class="mod"><b>Luật xử lý theo mức</b><span>Giữ, hết giờ, huỷ, xác minh</span></div>
+          <div class="mod"><b>SSE realtime</b><span>Thông báo tới người thân, lọc theo gia đình</span></div>
+        </div>
+        <div class="lane ai">
+          <div class="lane-head"><h3>risk</h3><span class="owner">Tuấn</span></div>
+          <div class="mod"><b>features.py</b><span>Một nguồn code cho cả train và lúc chấm</span></div>
+          <div class="mod"><b>LightGBM + sàn luật</b><span>Điểm, mức, <span class="mono">model_version</span></span></div>
+          <div class="mod"><b>SHAP → reason codes</b><span>Tối đa 3 mã mỗi giao dịch</span></div>
+          <div class="mod"><b>LLM</b><span>Giải thích và hỏi lại, chỉ dựa trên mã</span></div>
+        </div>
+      </div>
+      <div class="flowline">
+        <div class="wire"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>web → api: REST, nhận SSE</div>
+        <div class="wire"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>api → risk: giao dịch + 24h lịch sử tới người nhận</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="ai">
+    <div class="block-head">
+      <span class="eyebrow">AI</span>
+      <h2>Từ tín hiệu tới lời giải thích</h2>
+      <p>Mọi thứ đơn giản, trừ AI. Bộ luật hiện có giữ làm dự phòng khi model lỗi.</p>
+    </div>
+    <div class="block-body">
+      <div class="pipe">
+        <div class="stage"><span class="k">Tín hiệu</span><h3>4 nhóm đặc trưng</h3>
+          <ul><li>Giao dịch: tỷ lệ số tiền/số dư, người nhận mới, bị cảnh báo</li><li>Lịch sử: so với trung vị của chính người dùng</li><li>Chuỗi 24h: <span class="mono">chain_len</span>, <span class="mono">growth_ratio</span></li><li>Thiết bị: đang gọi, app điều khiển</li></ul></div>
+        <div class="stage"><span class="k">Model</span><h3>LightGBM</h3>
+          <ul><li>Ràng buộc đơn điệu: tín hiệu xấu chỉ làm tăng điểm</li><li>Một model bắt cả 2 kiểu nhờ đặc trưng chuỗi</li><li>p95 &lt; 100 ms</li></ul></div>
+        <div class="stage"><span class="k">Điểm</span><h3>Hiệu chuẩn + sàn</h3>
+          <ul><li>Isotonic trên validation</li><li>Ngưỡng theo tỷ lệ cảnh báo: 3% / 1% / 0,2%</li><li><span class="mono">max(model, sàn luật)</span></li></ul></div>
+        <div class="stage"><span class="k">Giải thích</span><h3>SHAP → mã</h3>
+          <ul><li>Gộp đóng góp dương theo bảng ánh xạ</li><li>Tối đa 3 reason codes</li><li>Trả kèm <span class="mono">contributions</span> cho demo</li></ul></div>
+      </div>
+      <div class="pipe-llm">
+        <div class="panel flat" style="display:grid;gap:12px">
+          <h3>LLM giải thích</h3>
+          <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Diễn đạt lại template đã duyệt cho từng mã</div>
+          <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Validator chặn lý do ngoài danh sách, sai thì dùng template</div>
+          <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Sinh trước và cache, không gửi tên hay số tài khoản</div>
+        </div>
+        <div class="panel flat" style="display:grid;gap:12px">
+          <h3>AI hỏi lại (mức HIGH)</h3>
+          <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Câu hỏi soạn theo reason codes, trả lời bằng nút hoặc gõ</div>
+          <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Chuyển thành <span class="mono">coached</span>, <span class="mono">secrecy_requested</span>, <span class="mono">urgency_pressure</span></div>
+          <div class="guard"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12l5 5 9-10"/></svg>Chỉ tăng, không giảm: trả lời "Không" giữ nguyên điểm</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+          <h3>Thử bộ chấm</h3>
+          <span class="src">Minh hoạ bằng bộ luật dự phòng trong <span class="mono">risk/app/rules.py</span>; model thật cho điểm khác</span>
+        </div>
+        <div class="sim">
+          <div class="toggles" id="toggles">
+            <label class="tg" for="f-call"><span>Đang có cuộc gọi</span><span style="display:flex;gap:10px;align-items:center"><span class="w">+35</span><input type="checkbox" id="f-call" data-code="ON_CALL_DURING_TRANSFER" data-w="35" checked></span></label>
+            <label class="tg" for="f-remote"><span>App điều khiển từ xa đang chạy</span><span style="display:flex;gap:10px;align-items:center"><span class="w">+40</span><input type="checkbox" id="f-remote" data-code="REMOTE_ACCESS_ACTIVE" data-w="40"></span></label>
+            <label class="tg" for="f-new"><span>Người nhận mới</span><span style="display:flex;gap:10px;align-items:center"><span class="w">+20</span><input type="checkbox" id="f-new" data-code="NEW_RECIPIENT" data-w="20" checked></span></label>
+            <label class="tg" for="f-ratio"><span>Chuyển từ 80% số dư trở lên</span><span style="display:flex;gap:10px;align-items:center"><span class="w">+30</span><input type="checkbox" id="f-ratio" data-code="HIGH_AMOUNT_RATIO" data-w="30" checked></span></label>
+            <label class="tg" for="f-night"><span>Sau 22h hoặc trước 5h</span><span style="display:flex;gap:10px;align-items:center"><span class="w">+10</span><input type="checkbox" id="f-night" data-code="LATE_NIGHT" data-w="10"></span></label>
+          </div>
+          <div class="readout" aria-live="polite">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+              <span class="score" id="score">85</span>
+              <span class="pill" id="level" style="color:var(--critical);background:var(--critical-soft)">CRITICAL</span>
+            </div>
+            <div class="bar"><i id="marker" style="left:85%"></i></div>
+            <div class="codes" id="codes"></div>
+            <p class="muted" style="font-size:.875rem" id="action">Giữ 15 phút và tự báo người thân.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="du-lieu">
+    <div class="block-head">
+      <span class="eyebrow">Dữ liệu</span>
+      <h2>Dữ liệu tổng hợp theo kịch bản</h2>
+      <p>Không có dataset công khai nào có tín hiệu lừa đảo kiểu này, nên tự sinh có seed và ghi data card.</p>
+    </div>
+    <div class="block-body">
+      <div class="gates">
+        <div class="gate"><span class="num mono">3.000 <em>×</em> 60</span><span class="muted" style="font-size:.875rem">người dùng × ngày, khoảng 120.000 giao dịch</span></div>
+        <div class="gate"><span class="num mono">~1,5%</span><span class="muted" style="font-size:.875rem">giao dịch lừa; chia train/val/test 70/15/15 theo người dùng</span></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Kịch bản</th><th>Cách tiền đi</th><th>Tín hiệu chính</th></tr></thead>
+          <tbody>
+            <tr><td><b>Giả danh công an / VNeID</b></td><td>1–3 lần, 50–100% số dư</td><td>Đang gọi, người nhận mới. 30% phiên không có cuộc gọi</td></tr>
+            <tr><td><b>Task scam</b></td><td>Nhận "hoa hồng" mồi, rồi 3–8 lần, mỗi lần ×1,5–3, cách 5–60 phút</td><td><span class="mono">inbound_bait</span>, <span class="mono">chain_len</span>, <span class="mono">growth_ratio</span></td></tr>
+            <tr><td><b>Con cấp cứu</b></td><td>20–100 triệu, gấp</td><td>Người nhận mới, số tiền bất thường</td></tr>
+            <tr><td><b>Ca dễ nhầm</b> (~3%)</td><td>Chuyển lớn cho người quen, học phí, trả nợ tăng dần</td><td>Dạy model không báo nhầm</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="src">Nhãn: mọi bước của một phiên lừa đều là 1, kể cả bước nhỏ đầu tiên. Khoảng cách thời gian task scam là giả định, chưa có số liệu Việt Nam.</p>
+      <div class="panel flat" style="display:grid;gap:12px">
+        <h3>Dataset công khai làm mẫu cho hành vi bình thường</h3>
+        <p class="muted" style="font-size:.9rem">Chỉ lấy thống kê tổng hợp qua <span class="mono">calibrate.py</span> → <span class="mono">normal_profile.json</span>. Không train trực tiếp, không đưa dữ liệu gốc vào repo.</p>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Dataset</th><th>Lấy gì</th><th>Giấy phép</th></tr></thead>
+            <tbody>
+              <tr><td><b>Berka / PKDD'99</b><br><span class="src">ngân hàng Séc thật, đã ẩn danh</span></td><td>Lịch sử theo tài khoản: tần suất, khoản định kỳ, tỷ lệ người nhận quen</td><td>Chưa rõ → chỉ thống kê</td></tr>
+              <tr><td><b>PaySim</b></td><td>Phân phối số tiền, biến động số dư mobile money</td><td>Simulator GPL-3.0; dataset chưa xác minh</td></tr>
+              <tr><td><b>IBM TabFormer</b></td><td>Chuỗi giao dịch theo user, nhịp giờ trong ngày</td><td>Chưa xác minh</td></tr>
+              <tr><td><b>AMLSim</b></td><td>Cách tiêm mẫu bất thường vào giao dịch bình thường</td><td>Apache-2.0</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="pii">
+    <div class="block-head">
+      <span class="eyebrow">PII</span>
+      <h2>Mỗi chặng chỉ nhận đúng thứ nó cần</h2>
+      <p>Theo Luật Bảo vệ dữ liệu cá nhân 2025. LLM không bao giờ thấy định danh.</p>
+    </div>
+    <div class="block-body">
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Chặng</th><th>Được nhận</th><th>Không bao giờ nhận</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">web → api</td><td>Đầy đủ, để chạy nghiệp vụ</td><td>—</td></tr>
+            <tr><td class="mono">api → risk</td><td><span class="mono">user_ref</span>, <span class="mono">recipient_ref</span> (HMAC có salt), số tiền, số dư, thời gian, cờ tín hiệu</td><td>Tên, SĐT, số tài khoản, nội dung chuyển khoản</td></tr>
+            <tr><td class="mono">risk → LLM</td><td>Reason codes, số tiền làm tròn, nhóm tuổi, câu trả lời đã qua <span class="mono">pii_scrub()</span></td><td>Mọi định danh, kể cả <span class="mono">*_ref</span></td></tr>
+            <tr><td class="mono">api → người thân</td><td>Theo đồng ý: số tiền, tên người nhận đã che, 4 số cuối</td><td>Số tài khoản đầy đủ, nội dung chuyển khoản</td></tr>
+            <tr><td class="mono">log, metrics</td><td><span class="mono">*_ref</span>, mã, mức</td><td>PII thô</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="two">
+        <div class="panel flat" style="display:grid;gap:10px">
+          <h3>pii_scrub()</h3>
+          <div class="codes"><code>0912 345 678 → [SĐT]</code><code>8–19 chữ số → [STK]</code><code>CCCD → [CCCD]</code><code>email → [EMAIL]</code><code>anh Minh → anh [TÊN]</code></div>
+          <p class="muted" style="font-size:.875rem">Cắt 200 ký tự. Payload gửi LLM dựng từ whitelist trường.</p>
+        </div>
+        <div class="panel flat" style="display:grid;gap:10px">
+          <h3>Kiểm thử</h3>
+          <p class="muted" style="font-size:.875rem">Unit test từng mẫu PII. Property test chèn SĐT/STK ngẫu nhiên: đầu ra không còn dãy từ 8 chữ số trở lên. Test hợp đồng: payload LLM chỉ có key trong whitelist. Dùng gói LLM trả phí không lấy dữ liệu để train.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="danh-gia">
+    <div class="block-head">
+      <span class="eyebrow">Đánh giá</span>
+      <h2>Con số cho slide, cổng cho CI</h2>
+      <p><span class="mono">risk/eval/run_eval.py</span> sinh <span class="mono">risk/reports/eval.md</span>.</p>
+    </div>
+    <div class="block-body">
+      <div class="gates">
+        <div class="gate"><span class="num mono"><em>≥</em> 90%</span><span class="muted" style="font-size:.875rem">recall HIGH + CRITICAL trên kịch bản giả danh</span></div>
+        <div class="gate"><span class="num mono"><em>≤</em> 1%</span><span class="muted" style="font-size:.875rem">báo nhầm từ HIGH trở lên trên giao dịch bình thường</span></div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Nhóm</th><th>Đo gì</th></tr></thead>
+          <tbody>
+            <tr><td>Tổng thể</td><td>PR-AUC; recall và precision tại tỷ lệ cảnh báo 1%</td></tr>
+            <tr><td>Theo kịch bản</td><td>Recall từng kịch bản; recall khi không có tín hiệu cuộc gọi</td></tr>
+            <tr><td>Task scam</td><td>Bị bắt ở bước thứ mấy; tiền đã mất trước khi bị bắt</td></tr>
+            <tr><td>Phiền người dùng</td><td>Báo nhầm trên giao dịch thường và ca dễ nhầm, tách theo nhóm tuổi</td></tr>
+            <tr><td>Ablation</td><td>Bỏ từng nhóm thiết bị / chuỗi / hỏi lại, chỉ số giảm bao nhiêu</td></tr>
+            <tr><td>So sánh</td><td>Model vs bộ luật vs Logistic Regression; biểu đồ hiệu chuẩn; latency p50/p95</td></tr>
+            <tr><td>LLM</td><td>Tỷ lệ qua validator; độ chính xác parse trên 40 câu trả lời viết tay (mục tiêu ≥ 90%)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="two">
+        <div class="panel flat"><h3>Kịch bản vàng</h3><p class="muted" style="font-size:.9rem;margin-top:6px">Mỗi mục trong <span class="mono">scenarios.yaml</span> phải ra đúng mức kỳ vọng, kể cả từng bước của chuỗi demo.</p></div>
+        <div class="panel flat"><h3>Kiểm thử thuộc tính</h3><p class="muted" style="font-size:.9rem;margin-top:6px">Hypothesis: tăng tín hiệu xấu không bao giờ làm giảm điểm; trả lời "Không" không làm giảm điểm.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="demo">
+    <div class="block-head">
+      <span class="eyebrow">Demo</span>
+      <h2>Hai cảnh, hai chiều</h2>
+      <p>Video dưới 3 phút. Thời gian giữ trong demo là 60 giây.</p>
+    </div>
+    <div class="block-body">
+      <div class="scenes">
+        <div class="panel scene">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>Cảnh 1 · Con bảo vệ Mẹ</h3><span class="pill" style="color:var(--critical);background:var(--critical-soft)">CRITICAL</span></div>
+          <ol class="steps">
+            <li><span class="who">Mẹ</span><span>Đang nghe "công an", chuyển 50 triệu cho người lạ</span></li>
+            <li><span class="who">AI</span><span>CRITICAL ngay, giữ giao dịch, giải thích lý do</span></li>
+            <li><span class="who">Con</span><span>Nhận thông báo tự động, bấm "Lừa đảo"</span></li>
+            <li><span class="who">Mẹ</span><span>Thấy phản hồi, huỷ giao dịch</span></li>
+          </ol>
+        </div>
+        <div class="panel scene">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>Cảnh 2 · Mẹ bảo vệ Con</h3><span class="pill" style="color:var(--high);background:var(--high-soft)">HIGH → CRITICAL</span></div>
+          <ol class="steps">
+            <li><span class="who">Con SV</span><span>Nhận 50k "hoa hồng", chuyển <span class="mono">500k</span> (LOW/MEDIUM) → <span class="mono">1,5tr</span> (MEDIUM)</span></li>
+            <li><span class="who">AI</span><span>Lần 3 <span class="mono">4tr</span> lên HIGH, hỏi lại</span></li>
+            <li><span class="who">Con SV</span><span>Trả lời "Có người hướng dẫn" → CRITICAL</span></li>
+            <li><span class="who">Mẹ</span><span>Nhận thông báo; con huỷ giao dịch</span></li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block" id="uu-tien">
+    <div class="block-head">
+      <span class="eyebrow">Ưu tiên</span>
+      <h2>Nếu trễ hạn, cắt theo thứ tự</h2>
+      <p>Phần màu xanh không bao giờ cắt.</p>
+    </div>
+    <div class="block-body">
+      <div class="keep"><span>LightGBM + đặc trưng chuỗi</span><span>Giữ + tự báo người thân</span><span>2 cảnh demo</span><span>Số chính trong eval.md</span></div>
+      <ol class="cutlist">
+        <li>AI hỏi lại: bỏ ô gõ tự do, giữ nút Có/Không</li>
+        <li>Hiển thị đóng góp SHAP trên giao diện</li>
+        <li>Ablation và biểu đồ hiệu chuẩn</li>
+        <li>LLM diễn giải, chuyển sang template</li>
+        <li>Danh sách lịch sử</li>
+      </ol>
+      <div class="panel flat">
+        <h3>Còn mở</h3>
+        <p class="muted" style="font-size:.9rem;margin-top:6px">Tên sản phẩm có thêm hậu tố không? Có một repo khác cùng cuộc thi cũng tên <span class="mono">family-shield</span>.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Nguồn chi tiết: <span class="mono">docs/superpowers/specs/2026-11-28-family-shield-design.md</span> và báo cáo research</span>
+    <span>Bản nháp chờ team duyệt</span>
+  </footer>
+</div>
+
+<script>
+(function () {
+  var levels = [
+    { min: 80, name: "CRITICAL", color: "var(--critical)", bg: "var(--critical-soft)", act: "Giữ 15 phút và tự báo người thân." },
+    { min: 60, name: "HIGH", color: "var(--high)", bg: "var(--high-soft)", act: "AI hỏi lại trước khi cho tiếp tục." },
+    { min: 30, name: "MEDIUM", color: "var(--medium)", bg: "var(--medium-soft)", act: "Cảnh báo kèm lý do." },
+    { min: 0, name: "LOW", color: "var(--low)", bg: "var(--low-soft)", act: "Cho qua." }
+  ];
+  var inputs = document.querySelectorAll("#toggles input");
+  var scoreEl = document.getElementById("score");
+  var levelEl = document.getElementById("level");
+  var marker = document.getElementById("marker");
+  var codesEl = document.getElementById("codes");
+  var actionEl = document.getElementById("action");
+  function render() {
+    var total = 0, codes = [];
+    inputs.forEach(function (i) { if (i.checked) { total += Number(i.dataset.w); codes.push(i.dataset.code); } });
+    total = Math.min(100, total);
+    var lv = levels.find(function (l) { return total >= l.min; });
+    scoreEl.textContent = total;
+    levelEl.textContent = lv.name;
+    levelEl.style.color = lv.color;
+    levelEl.style.background = lv.bg;
+    marker.style.left = Math.max(1, total) + "%";
+    actionEl.textContent = lv.act;
+    codesEl.innerHTML = "";
+    if (!codes.length) {
+      var s = document.createElement("span"); s.className = "muted"; s.style.fontSize = ".8125rem";
+      s.textContent = "Không có tín hiệu rủi ro"; codesEl.appendChild(s);
+    }
+    codes.forEach(function (c) { var el = document.createElement("code"); el.textContent = c; codesEl.appendChild(el); });
+  }
+  inputs.forEach(function (i) { i.addEventListener("change", render); });
+  render();
+})();
+</script>
