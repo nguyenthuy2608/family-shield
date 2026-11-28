@@ -65,3 +65,4 @@ class ScoreResponse(BaseModel):
     model_version: str
     contributions: dict[str, float]
     likely_scenario: LikelyScenario
+    counterfactuals: list[str] | None = None  # Task 19: <= 2 "Nếu ..., rủi ro còn ..." at HIGH/CRITICAL

@@ -120,6 +120,7 @@ def brief(ctx: dict, sig: str, client=None) -> dict:
     if guide:
         d = guide["data"]
         card = {"code": d["code"], "name": d["name"], "signs": d["signs"], "advice": d["advice"], "sources": d["sources"]}
-    return {"why": why, "scenario_card": card, "call_script": script["data"]["questions"], "cited": cited,
+    what_if = (ctx["data"].get("counterfactuals") or [])[:2]  # Task 19
+    return {"why": why, "scenario_card": card, "call_script": script["data"]["questions"], "what_if": what_if, "cited": cited,
             "llm_mode": mode, "disclaimer": DISCLAIMER,
             "chat_enabled": llm.enabled() and mode != "cap_reached"}  # spec §7b: no LLM -> hide chat

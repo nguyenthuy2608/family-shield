@@ -21,8 +21,10 @@ Format chung: JSON, tiền tính bằng VND (integer), thời gian ISO 8601.
   "reason_codes": ["MULE_PATTERN", "ON_CALL_DURING_TRANSFER", "HIGH_AMOUNT_RATIO"],
   "engine": "model", "model_version": "v2",
   "contributions": { "MULE_PATTERN": 1.8, "ON_CALL_DURING_TRANSFER": 1.2, "HIGH_AMOUNT_RATIO": 0.9 },
-  "likely_scenario": { "code": "A1", "name": "Giả danh công an", "match": "high" } }
+  "likely_scenario": { "code": "A1", "name": "Giả danh công an", "match": "high" },
+  "counterfactuals": ["Nếu tự nhập số tài khoản thay vì dán từ tin nhắn, rủi ro còn CRITICAL (87 điểm).", "Nếu không đang nghe điện thoại, rủi ro còn CRITICAL (89 điểm)."] }
 ```
+- `counterfactuals` (Task 19, chỉ khi HIGH/CRITICAL, tối đa 2 câu, có thể `null`): tắt từng tín hiệu người dùng tự đổi được (đang gọi, app điều khiển từ xa, dán STK) rồi chấm lại; điểm phản thực tế không bao giờ cao hơn điểm gốc. `api/` chuyển vào `ctx.data.counterfactuals` cho trợ lý.
 - `recent_to_recipient`: các giao dịch giữa người dùng và **cùng người nhận** trong 24h trước `at` (`out` = người dùng chuyển đi, `in` = người nhận chuyển tới).
 - `topup_last_30m`: tổng tiền nạp vào ví trong 30 phút trước `at`.
 - `coaching`: kết quả AI hỏi lại (gửi lại `/score` sau khi người dùng trả lời ở mức HIGH).

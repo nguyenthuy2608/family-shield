@@ -22,7 +22,7 @@ def _likely(engine: str, codes: list[str], per_code: dict, f: dict):
     return likely_scenario(codes + [c for c, cond in TRIGGERS.items() if c not in codes and cond(f)], f)
 
 
-def score_request(req: ScoreRequest) -> ScoreResponse:
+def score_request(req: ScoreRequest, with_counterfactuals: bool = True) -> ScoreResponse:
     f = build_features(req)
     engine, version = "rules", "rules-v1"
     if _model is not None:
@@ -36,6 +36,10 @@ def score_request(req: ScoreRequest) -> ScoreResponse:
     codes = top_reasons(contrib, f)
     score, codes = apply_floors(f, score, codes)
     per_code = code_contributions(contrib, f)
+    cfs = None
+    if with_counterfactuals and level_of(score) in ("HIGH", "CRITICAL"):
+        from app.counterfactual import counterfactuals
+        cfs = [c["text"] for c in counterfactuals(req, score)] or None
     return ScoreResponse(
         score=score,
         level=level_of(score),
@@ -44,4 +48,5 @@ def score_request(req: ScoreRequest) -> ScoreResponse:
         model_version=version,
         contributions={c: round(per_code.get(c, 0.0), 3) for c in codes},
         likely_scenario=_likely(engine, codes, per_code, f),
+        counterfactuals=cfs,
     )
