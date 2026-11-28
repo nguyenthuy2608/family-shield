@@ -6,6 +6,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, field_validator
 
+from app import aftercare as aftercare_mod
 from app import assist as assist_mod
 from app import blacklist as blacklist_mod
 from app import coach as coach_mod
@@ -143,3 +144,19 @@ class ProtectionSuggest(BaseModel):
 @app.post("/protection/suggest")
 def protection_suggest(req: ProtectionSuggest) -> dict:
     return protection_mod.suggest(req.member, req.history_stats, (req.recent_history or [])[:200])
+
+
+@app.post("/aftercare/plan")
+def aftercare_plan(req: SignedContext) -> dict:
+    try:
+        return aftercare_mod.plan(req.ctx, req.sig)
+    except ContextError as e:
+        raise HTTPException(status_code=401, detail=str(e))
+
+
+@app.post("/aftercare/chat")
+def aftercare_chat(req: AssistChatRequest) -> dict:
+    try:
+        return aftercare_mod.chat(req.ctx, req.sig, req.question, req.history)
+    except ContextError as e:
+        raise HTTPException(status_code=401, detail=str(e))

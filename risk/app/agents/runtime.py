@@ -76,9 +76,12 @@ def validate(answer: str, cited: list[str], observations: list[dict], ctx: dict)
         errs.append("too_long")
     if not cited or not set(cited) <= ids:
         errs.append("ungrounded_citation")
-    if re.search(r"\d{8,}", re.sub(r"[\s.\-]", "", answer)):
-        errs.append("long_digits")
     known = json.dumps([o["data"] for o in observations], ensure_ascii=False)
+    known_digits = {re.sub(r"\D", "", m) for m in re.findall(r"\d[\d\s.\-]{4,}\d", known)}
+    for run_ in re.findall(r"\d[\d\s.\-]{6,}\d", answer):  # any phone/account-like number must come from knowledge
+        d = re.sub(r"\D", "", run_)
+        if len(d) >= 8 and d not in known_digits:
+            errs.append("unknown_number")
     for url in re.findall(r"https?://\S+|\b[\w-]+\.(?:vn|com|gov)\b\S*", answer):
         if url.rstrip(".,)") not in known:
             errs.append("unknown_url")

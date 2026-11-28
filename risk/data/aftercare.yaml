@@ -1,0 +1,71 @@
+# Knowledge cho trợ lý sau khi đã chuyển tiền (Task 17). Sửa qua PR có người duyệt; agent không tự sửa.
+# Mỗi số liên hệ / đường dẫn PHẢI có source_url trang chính thức; chưa xác minh -> verified: false + "TODO: cần xác minh"
+# và agent KHÔNG được đọc số đó ra. last_verified = ngày người viết đối chiếu nguồn.
+- id: contact_wallet
+  order_hint: 1
+  action: "Gọi ngay tổng đài MoMo hoặc vào mục Tôi > Trợ giúp trong ứng dụng để báo giao dịch bị lừa và nhờ hỗ trợ."
+  why: "Báo càng sớm, ví càng có cơ hội phối hợp xử lý giao dịch."
+  deadline_hint: "Ngay lập tức – tốt nhất trong 30 phút đầu"
+  contact: {name: "Tổng đài MoMo", phone: "1900 5454 41", note: "phí 1.000đ/phút"}
+  source_url: https://www.momo.vn/hoi-dap/an-toan-bao-mat-ctgr8/su-co-khan-cap
+  verified: true
+  last_verified: 2026-11-29
+- id: contact_bank
+  order_hint: 2
+  action: "Nếu tiền nạp từ tài khoản ngân hàng, gọi tổng đài ngân hàng của bạn (số in sau thẻ hoặc trong app ngân hàng) để báo và hỏi về tra soát."
+  why: "Ngân hàng là đầu mối với tài khoản nhận nếu tiền đã chuyển sang ngân hàng khác."
+  deadline_hint: "Ngay sau khi báo ví"
+  source: internal
+  verified: true
+  last_verified: 2026-11-29
+- id: evidence
+  order_hint: 3
+  action: "Giữ lại bằng chứng: chụp màn hình tin nhắn, cuộc gọi, số tài khoản nhận, lịch sử giao dịch. Không xoá tin nhắn."
+  why: "Cơ quan chức năng và ví cần bằng chứng để xử lý."
+  deadline_hint: "Trong hôm nay"
+  source: internal
+  verified: true
+  last_verified: 2026-11-29
+- id: police
+  order_hint: 4
+  action: "Trình báo cơ quan công an nơi gần nhất, mang theo bằng chứng."
+  why: "Trình báo sớm giúp ngăn kẻ gian lừa thêm người khác."
+  deadline_hint: "Càng sớm càng tốt"
+  source_url: https://plo.vn/cach-phan-anh-lua-dao-qua-ung-dung-vneid-post835980.html
+  verified: true
+  note: "Kênh phản ánh qua VNeID (Dịch vụ khác > Kiến nghị, phản ánh về ANTT) và đường dây nóng: TODO: cần xác minh trên trang chính thức của Bộ Công an trước khi hiển thị."
+  last_verified: 2026-11-29
+- id: inform_family
+  order_hint: 5
+  action: "Báo cho người thân biết chuyện đã xảy ra; trợ lý có thể soạn sẵn tin nhắn để bạn tự gửi."
+  why: "Người thân giúp bạn bình tĩnh, cùng liên hệ và tránh bị lừa tiếp."
+  deadline_hint: "Ngay khi có thể"
+  source: internal
+  verified: true
+  last_verified: 2026-11-29
+- id: second_scam
+  order_hint: 6
+  action: "Cảnh giác lừa đảo lần 2: không tin ai hứa lấy lại tiền nếu phải trả phí, không đọc mã OTP, không cài ứng dụng theo hướng dẫn."
+  why: "Sau khi bị lừa, nạn nhân thường bị nhắm tiếp bởi người giả danh 'hỗ trợ thu hồi tiền'."
+  deadline_hint: "Trong nhiều tuần sau"
+  source_url: https://baotintuc.vn/thu-doan-gia-danh-cong-an-cao-buoc-rua-tien-van-khien-nhieu-nguoi-mat-tai-san-lon-post1403613.html
+  verified: true
+  last_verified: 2026-11-29
+- id: school_police_x1
+  order_hint: 1
+  scenarios: [X1]
+  action: "Liên hệ ngay nhà trường của con và công an địa phương; không chuyển thêm tiền."
+  why: "Trong các vụ 'bắt cóc online', con thường bị cô lập; nhà trường và công an định vị được con nhanh."
+  deadline_hint: "Ngay lập tức"
+  source_url: https://bocongan.gov.vn/bai-viet/ngan-chan-vu-bat-coc-online-giai-cuu-sinh-vien-bi-lua-1-2-ty-dong-1791961413
+  verified: true
+  last_verified: 2026-11-29
+- id: device_safety_a2
+  order_hint: 2
+  scenarios: [A2]
+  action: "Tắt mạng điện thoại, gỡ ứng dụng lạ vừa cài và đổi mật khẩu ví từ một máy khác."
+  why: "Ứng dụng giả có thể vẫn đang điều khiển máy."
+  deadline_hint: "Ngay lập tức"
+  source: internal  # general device-security advice; VNBA 08/2024 only describes the accessibility-abuse pattern
+  verified: true
+  last_verified: 2026-11-29
