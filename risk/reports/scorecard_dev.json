@@ -1,5 +1,5 @@
 {
- "pr_auc": 0.999,
+ "pr_auc": 0.9982,
  "recall_at_1pct": 1.0,
  "recall_by_scenario": {
   "A1": 1.0,
@@ -13,24 +13,24 @@
   "X1": 1.0
  },
  "recall_a1_no_call": 1.0,
- "fpr_high_real_berka": 0.01071,
+ "fpr_high_real_berka": 0.0051,
  "fpr_high_hard_negatives": {
-  "N1": 0.1879,
-  "N2": 0.0687,
-  "N3": 0.0767,
-  "N4": 0.0702,
-  "N5": 0.059,
-  "N6": 0.5847
+  "N1": 0.8356,
+  "N2": 0.2509,
+  "N3": 0.6551,
+  "N4": 0.1873,
+  "N5": 0.4479,
+  "N6": 0.1894
  },
  "fpr_high_by_age": {
-  "18-22": 0.01283,
-  "23-44": 0.01019,
-  "45+": 0.01074
+  "18-22": 0.00452,
+  "23-44": 0.00549,
+  "45+": 0.00489
  },
  "b1_step_caught_median": 1.0,
  "b1_loss_before_caught_frac": 0.0,
- "brier": 0.00057,
- "likely_scenario_acc": 0.4166,
+ "brier": 0.0007,
+ "likely_scenario_acc": 0.4499,
  "n_rows": 62391,
  "n_scam_sessions": 788,
  "loso_recall": {
@@ -39,22 +39,22 @@
   "A3": 1.0,
   "A4": 1.0,
   "B1": 1.0,
-  "B2": 1.0,
+  "B2": 0.9333,
   "B3": 1.0,
   "B4": 1.0,
   "X1": 1.0
  },
- "loso_recall_mean": 1.0,
- "case_bank_recall_high": 0.4,
+ "loso_recall_mean": 0.9926,
+ "case_bank_recall_high": 1.0,
  "case_bank_n": 25,
- "latency_p50_ms": 2.06,
- "latency_p95_ms": 3.46,
+ "latency_p50_ms": 3.13,
+ "latency_p95_ms": 5.64,
  "gates": {
   "a1_recall": true,
-  "fpr": false,
+  "fpr": true,
   "latency": true
  },
- "primary": 0.5998,
+ "primary": 0.8696,
  "split": "dev",
- "run_id": "20261129-003924-rebaseline"
+ "run_id": "20261129-004839-confirm"
 }

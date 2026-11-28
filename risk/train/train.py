@@ -16,9 +16,9 @@ from app.features import FEATURE_NAMES, MONOTONE, build_features
 from app.model import MODEL_DIR
 from app.schemas import ScoreRequest
 
-ALERT_RATES = {"MEDIUM": 0.03, "HIGH": 0.01, "CRITICAL": 0.002}  # spec §7, on normal transfers
-PARAMS = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in_leaf=20, feature_fraction=0.9,
-              bagging_fraction=0.9, bagging_freq=1, lambda_l2=1.0, monotone_constraints_method="advanced",
+ALERT_RATES = {"MEDIUM": 0.03, "HIGH": 0.005, "CRITICAL": 0.002}  # spec §7, on normal transfers
+PARAMS = dict(objective="binary", learning_rate=0.05, num_leaves=31, min_data_in_leaf=100, feature_fraction=0.9,
+              bagging_fraction=0.9, bagging_freq=1, lambda_l2=5.0, monotone_constraints_method="advanced",
               verbose=-1, seed=0, deterministic=True, num_threads=4)
 SEED = 42
 TRAIN_SCAM_USER_FRAC = 0.25  # see ledger ruling: recall/FPR gates do not depend on prevalence

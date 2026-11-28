@@ -297,7 +297,8 @@ if __name__ == "__main__":
     ap.add_argument("--hypothesis", default="")
     ap.add_argument("--change", default="")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--params", default="", help="JSON overrides for LightGBM params")
     a = ap.parse_args()
-    sc = run(a.split, a.hypothesis, a.change, a.tag)
+    sc = run(a.split, a.hypothesis, a.change, a.tag, params=json.loads(a.params) if a.params else None)
     print(json.dumps({k: sc[k] for k in ("run_id", "primary", "gates", "loso_recall_mean", "fpr_high_real_berka",
                                          "case_bank_recall_high", "pr_auc", "latency_p95_ms")}, indent=1))

@@ -66,7 +66,7 @@ def _clean_recipient(rng, fanin) -> dict:
 
 def _mule_recipient(rng, fanin) -> dict:
     young = rng.random() < MULE["young_frac"]
-    return dict(recipient_account_age_days=int(rng.uniform(0, 7) if young else rng.uniform(7, 180)),
+    return dict(recipient_account_age_days=int(rng.uniform(0, 7) if young else rng.uniform(7, 3650)),  # rented/bought older accounts
                 recipient_unique_senders_24h=_sample_dist(rng, fanin["laundering"]),
                 recipient_report_count=int(rng.integers(1, 6)) if rng.random() < MULE["reported_frac"] else 0,
                 recipient_flagged=bool(rng.random() < MULE["flagged_frac"]))
