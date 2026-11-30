@@ -1,13 +1,28 @@
-# web (owner: BA)
+# MoMo Family Shield Web
 
-Khởi tạo Next.js tại thư mục này:
+Giao diện ứng dụng Family Shield xây bằng Next.js App Router, TypeScript và
+Tailwind CSS v4. Trang chủ hiển thị ứng dụng toàn màn hình, tối ưu cho thao tác
+cảm ứng trên thiết bị di động. Các luồng chính gồm trang chủ, chuyển tiền,
+kiểm tra rủi ro, tạo mạng lưới gia đình và trung tâm hỗ trợ.
+
+## Chạy local
 
 ```bash
-npx create-next-app@latest . --ts --tailwind --app --eslint
-npx shadcn@latest init
+npm install
+npm run dev
 ```
 
-Màn hình dự kiến (`app/`): `demo/` (2 iframe cạnh nhau) · `transfer/` · `verify/[id]/` · `family/` · `history/`
-Component: `PhoneFrame` (390×844, bo góc), `RiskAlert`.
-`lib/api.ts`: bật mock bằng `NEXT_PUBLIC_USE_MOCK=true` để làm UI trước khi có backend.
-Màu chính: hồng MoMo `#A50064`; tham khảo component: https://momo-kits.github.io
+Mở http://localhost:3000. Có thể chạy `npm run typecheck` để kiểm tra kiểu dữ
+liệu.
+
+## Cấu trúc
+
+- `app/page.tsx`: điểm vào ứng dụng.
+- `app/_components/phone-app.tsx`: các màn hình và điều hướng.
+- `app/_components/popup-sheet.tsx`: popup hỗ trợ và xác minh giao dịch.
+- `app/_components/app-state.ts`: trạng thái giao diện và quy tắc cảnh báo phía
+  frontend.
+- `app/globals.css`: Tailwind v4 và token giao diện.
+
+Các màn hình và trạng thái hiện được xử lý ở frontend; tích hợp dịch vụ thanh
+toán, lưu dữ liệu và gửi lời mời cần kết nối API backend.
