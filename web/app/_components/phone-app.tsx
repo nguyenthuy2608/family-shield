@@ -68,7 +68,36 @@ function TransferHome({ dispatch }: { dispatch: (action: AppAction)=>void }) {
 function BankList({ dispatch }: { dispatch: (action: AppAction)=>void }) { return <div className="space-y-3 px-4 pb-6"><h2 className="text-[18px] font-bold">Chọn ngân hàng</h2>{banks.map((bank,i)=><button key={bank} onClick={()=>dispatch({type:"select-recipient",name:"Nguyễn Đức Anh",bank})} className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-white px-3 text-left"><span className="grid size-9 place-items-center rounded-full bg-blue-50 text-[10px] font-bold text-blue-700">{["MB","VCB","TCB","BIDV"][i]}</span><span className="flex-1 text-[13px] font-semibold">{bank}</span><Icon name="chevron" className="size-4"/></button>)}</div>; }
 
 function BankTransfer({ state, dispatch }: { state: AppState; dispatch: (action: AppAction)=>void }) {
-  return <div className="space-y-3 px-4 pb-6"><div className="overflow-hidden rounded-2xl bg-white"><button onClick={()=>dispatch({type:"screen",screen:"bank-list"})} className="flex min-h-[84px] w-full items-center gap-3 bg-blue-700 px-4 text-left text-white"><span className="grid size-11 place-items-center rounded-full bg-white text-[10px] font-bold text-blue-700">MB</span><span className="flex-1"><b className="block text-[14px]">{state.recipient||"NGUYEN DUC ANH"}</b><span className="mt-1 block text-[12px]">{state.account||"686886681201"} - {state.bank}</span></span><Icon name="chevron" className="size-5"/></button><div className="flex items-center gap-2 bg-success-soft px-4 py-3 text-[11px] text-ink"><Icon name="check" className="size-4 text-success"/>Chưa ghi nhận báo cáo lừa đảo<span className="ml-auto rounded-full bg-white px-2 py-1 text-[9px] font-bold text-brand">AI bảo vệ</span></div></div><Field label="Số tài khoản" value={state.account} placeholder="Nhập số tài khoản" type="text" onChange={(value)=>dispatch({type:"field",field:"account",value})}/><Field label="Tên người nhận" value={state.recipient} placeholder="Tên người nhận" onChange={(value)=>dispatch({type:"field",field:"recipient",value})}/><Field label="Số tiền chuyển (đ)" value={state.amount} placeholder="Ví dụ: 5.000" type="text" onChange={(value)=>dispatch({type:"field",field:"amount",value:value.replace(/[^\d]/g,"")})}/><Field label="Lời nhắn" value={state.message} placeholder="Nhập lời nhắn" onChange={(value)=>dispatch({type:"field",field:"message",value})}/><label className="flex items-center gap-3 rounded-xl border border-warning-border bg-warning-soft p-3"><input type="checkbox" checked={state.onCall} onChange={(event)=>dispatch({type:"field",field:"onCall",value:event.target.checked})} className="accent-[#a50064]"/><span><span className="block text-[12px] font-bold">Tôi đang có cuộc gọi hướng dẫn chuyển tiền</span><span className="mt-0.5 block text-[10px] text-ink-muted">Chạm để đánh dấu cuộc gọi đang diễn ra.</span></span></label><div className="flex"><button disabled={!state.account.trim()||!state.recipient.trim()||!Number(state.amount)} onClick={()=>dispatch({type:"screen",screen:"review"})} className="min-h-10 flex-1 rounded-xl bg-brand text-[12px] font-bold text-white disabled:bg-ink/15 disabled:text-ink-subtle">Tiếp tục</button></div></div>;
+  const canContinue = Boolean(state.account.trim() && state.recipient.trim() && Number(state.amount) > 0);
+  const risk = transactionRisk(state);
+  return <div className="space-y-3 px-4 pb-6">
+    <div className="overflow-hidden rounded-2xl bg-white">
+      <button type="button" onClick={()=>dispatch({type:"screen",screen:"bank-list"})} className="flex min-h-[84px] w-full items-center gap-3 bg-blue-700 px-4 text-left text-white">
+        <span className="grid size-11 place-items-center rounded-full bg-white text-[10px] font-bold text-blue-700">MB</span>
+        <span className="flex-1"><b className="block text-[14px]">{state.recipient||"Chọn người nhận"}</b><span className="mt-1 block text-[12px]">{state.account||"Chưa nhập số tài khoản"} - {state.bank}</span></span>
+        <Icon name="chevron" className="size-5"/>
+      </button>
+      <div className={`flex items-center gap-2 px-4 py-3 text-[11px] ${state.account ? "bg-success-soft text-ink" : "bg-canvas text-ink-muted"}`}>
+        <Icon name={state.account ? "check" : "info"} className={`size-4 ${state.account ? "text-success" : "text-ink-muted"}`}/>
+        {state.account ? "Đã kiểm tra demo: chưa ghi nhận báo cáo lừa đảo" : "Nhập số tài khoản để kiểm tra người nhận"}
+        <span className="ml-auto rounded-full bg-white px-2 py-1 text-[9px] font-bold text-brand">AI bảo vệ</span>
+      </div>
+    </div>
+    <Field label="Số tài khoản" value={state.account} placeholder="Nhập số tài khoản" type="text" onChange={(value)=>dispatch({type:"field",field:"account",value:value.replace(/[^\d]/g,"")})}/>
+    <Field label="Tên người nhận" value={state.recipient} placeholder="Tên người nhận" onChange={(value)=>dispatch({type:"field",field:"recipient",value})}/>
+    <Field label="Số tiền chuyển (đ)" value={state.amount} placeholder="Ví dụ: 5.000" type="text" onChange={(value)=>dispatch({type:"field",field:"amount",value:value.replace(/[^\d]/g,"")})}/>
+    <Field label="Lời nhắn" value={state.message} placeholder="Nhập lời nhắn" onChange={(value)=>dispatch({type:"field",field:"message",value})}/>
+    <label className={`flex min-h-16 cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${state.onCall ? "border-warning-border bg-warning-soft" : "border-line bg-white"}`}>
+      <input type="checkbox" checked={state.onCall} onChange={(event)=>dispatch({type:"field",field:"onCall",value:event.target.checked})} className="size-5 accent-[#a50064]"/>
+      <span><span className="block text-[12px] font-bold">Tôi đang có cuộc gọi hướng dẫn chuyển tiền</span><span className="mt-0.5 block text-[10px] text-ink-muted">Chạm để đánh dấu cuộc gọi đang diễn ra.</span></span>
+    </label>
+    {state.onCall && <div role="status" className="flex items-start gap-2 rounded-xl border border-warning-border bg-warning-soft p-3 text-[11px] leading-4 text-warning-strong">
+      <Icon name="shield-alert" className="mt-0.5 size-4 shrink-0"/>
+      <span><b>Đang bật bảo vệ cuộc gọi · {risk.score}/100.</b> Đừng chia sẻ OTP hoặc làm theo hướng dẫn khi chưa xác minh độc lập. Family Shield sẽ hiển thị cảnh báo trước khi bạn xác nhận.</span>
+    </div>}
+    {!canContinue && <p id="transfer-required-hint" className="text-[11px] text-ink-muted">Nhập số tài khoản, tên người nhận và số tiền để tiếp tục.</p>}
+    <div className="flex"><button type="button" disabled={!canContinue} aria-describedby={!canContinue ? "transfer-required-hint" : undefined} onClick={()=>dispatch({type:"screen",screen:"review"})} className="min-h-12 flex-1 rounded-xl bg-brand text-[13px] font-bold text-white transition disabled:cursor-not-allowed disabled:bg-ink/15 disabled:text-ink-subtle">Tiếp tục</button></div>
+  </div>;
 }
 
 function Review({ state, dispatch }: { state: AppState; dispatch: (action: AppAction)=>void }) {
