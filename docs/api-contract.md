@@ -15,7 +15,7 @@ Format chung: JSON, tiền tính bằng VND (integer), thời gian ISO 8601.
   "on_call": true, "remote_access_app": false, "pasted_account": true, "new_device": false,
   "family_alert_24h": false, "note_risky_keyword": false, "topup_last_30m": 0,
   "recent_to_recipient": [ { "amount": 500000, "at": "2026-12-01T20:10:00+07:00", "direction": "out" } ],
-  "coaching": { "coached": 0, "secrecy_requested": 0, "urgency_pressure": 0 } }
+  "coaching": { "coached": 0, "secrecy_requested": 0, "urgency_pressure": 0, "caller_identity": null } }
 // response
 { "score": 91, "level": "CRITICAL",
   "reason_codes": ["MULE_PATTERN", "ON_CALL_DURING_TRANSFER", "HIGH_AMOUNT_RATIO"],
@@ -28,7 +28,7 @@ Format chung: JSON, tiền tính bằng VND (integer), thời gian ISO 8601.
 - Mọi thời gian được đọc theo giờ Việt Nam: không có múi giờ → coi là +07:00; có múi giờ (vd `Z`) → đổi về +07:00.
 - `recent_to_recipient`: các giao dịch giữa người dùng và **cùng người nhận** trong 24h trước `at` (`out` = người dùng chuyển đi, `in` = người nhận chuyển tới).
 - `topup_last_30m`: tổng tiền nạp vào ví trong 30 phút trước `at`.
-- `coaching`: kết quả AI hỏi lại (gửi lại `/score` sau khi người dùng trả lời ở mức HIGH).
+- `coaching`: kết quả AI hỏi lại (gửi lại `/score` sau khi người dùng trả lời ở mức HIGH). `caller_identity` (tuỳ chọn): `other|authority|relative_news|acquaintance|job_invest` — **chỉ** dùng để đoán kịch bản, không vào điểm rủi ro.
 - `engine = "rules"` khi model không nạp được; hành vi phía `api/` giữ nguyên.
 - `model_version`: hiện là `"v2"` (`risk/models/v2/`).
 
@@ -45,6 +45,7 @@ Format chung: JSON, tiền tính bằng VND (integer), thời gian ISO 8601.
 | `user_usual_hours` | [int, int] | Khoảng giờ người dùng hay chuyển, ví dụ `[8, 22]` (cho phép vắt qua nửa đêm, `[20, 2]`) |
 | `days_since_last_out` | int | Số ngày kể từ lệnh chuyển đi gần nhất |
 | `user_new_recipients_30d` | int | Số người nhận mới trong 30 ngày trước |
+| `user_age_group` | "18-22" \| "23-44" \| "45+" (tuỳ chọn) | Nhóm tuổi người chuyển; **chỉ** dùng để đoán kịch bản giống nhất (vd sinh viên ↔ giả công an với sinh viên), không vào điểm rủi ro. Không gửi → kịch bản đoán kém hơn |
 
 Demo: gửi các trường này cho từng persona (giá trị mẫu trong `risk/demo/scenes.json` → `personas`). Không gửi thì bước 500k của cảnh 2 có thể lên HIGH vì `risk/` không biết mức chuyển quen của người dùng.
 
@@ -59,16 +60,16 @@ Demo: gửi các trường này cho từng persona (giá trị mẫu trong `risk
 Request: `{ "reason_codes": [<= 3 mã], "audience": "user" | "guardian" }` → Response: `{ "message", "reason_codes", "source": "cache|llm|template", "llm_mode": "live|template|cap_reached" }`. Mã lạ hoặc > 3 mã → 422. Lời giải thích sinh sẵn cho mọi tổ hợp (`risk/data/explain_cache.json`); LLM chỉ diễn giải, không quyết rủi ro.
 
 ### `POST /coach/questions` (mức HIGH)
-Request `{ "reason_codes": [...] }` → `{ "questions": [ { "id", "text", "field": "coached|secrecy_requested|urgency_pressure" } x3 ], "disclaimer" }`. Mọi câu hỏi đặt sao cho "Có" = rủi ro hơn.
+Request `{ "reason_codes": [...] }` → `{ "questions": [ { "id", "text", "field": "coached|secrecy_requested|urgency_pressure" } x3 ], "who_question": { "id": "who", "text": "Ai đang yêu cầu bạn chuyển khoản này?", "options": [ { "id", "text" } x5 ] }, "disclaimer" }`. Mọi câu Có/Không đặt sao cho "Có" = rủi ro hơn. `who_question` là câu chọn 1 trong 5 (UI: 5 nút), không làm tăng/giảm rủi ro; chỉ giúp đoán kịch bản (thử trên dev: đúng kịch bản 72,7% → 81,6% với giả định 50% nạn nhân trả lời thật).
 
 ### `POST /coach/parse`
-Request `{ "answers": [ { "question_id", "button": "yes|no|none", "text"?: "..." } ] }` → `{ "coaching": {coached, secrecy_requested, urgency_pressure}, "llm_mode", "cues", "disclaimer" }`. Kết quả = OR của nút bấm, luật và LLM; chỉ tăng. `api/` gửi `coaching` vào `/score` lần nữa (≥ 80 → CRITICAL). `api/` (`POST /transfers/{id}/coach`) lọc PII trước khi gửi `text`.
+Request `{ "answers": [ { "question_id", "button": "yes|no|none", "text"?: "..." (≤ 500 ký tự) } | { "question_id": "who", "choice": "<option id>" } ] (≤ 9) }` → `{ "coaching": {coached, secrecy_requested, urgency_pressure, caller_identity?}, "llm_mode", "cues", "disclaimer" }` (`caller_identity` chỉ có khi đã trả lời câu "who"; choice lạ → 422). Kết quả = OR của nút bấm, luật và LLM; chỉ tăng. `api/` gửi `coaching` vào `/score` lần nữa (≥ 80 → CRITICAL). `api/` (`POST /transfers/{id}/coach`) lọc PII trước khi gửi `text`.
 
 ### `POST /assist/brief`, `POST /assist/chat` (người thân; ngữ cảnh ký)
-Body chung `{ "ctx": {case_id, role: "guardian", ctx_version, exp, data}, "sig": HMAC-SHA256(AGENT_CONTEXT_SECRET, canonical_json(ctx)) }` – `canonical_json` = JSON sort keys, separators `(",", ":")`, `ensure_ascii=False`. `exp` = unix time, khuyến nghị +15 phút. Sai/hết hạn → **401**.
+Body chung `{ "ctx": {case_id, role: "guardian", ctx_version, exp, data}, "sig": HMAC-SHA256(AGENT_CONTEXT_SECRET, canonical_json(ctx)) }` – `canonical_json` = JSON sort keys, separators `(",", ":")`, `ensure_ascii=False`. `exp` = unix time, +15 phút (tối đa +16 phút, dư 60 giây lệch đồng hồ). Sai chữ ký, hết hạn, `exp` quá xa hoặc sai `role` → **401**; chữ ký đúng nhưng sai kiểu (`data` không phải object, `amount`/`minutes_since`/`score` không phải số, `likely_scenario` không phải object, `exp` không phải số) → **422**. Mã kịch bản lạ → coi như chưa rõ kịch bản.
 - `data` (đã lọc theo đồng ý ở `api/`): `level, score, reason_codes, likely_scenario {code, match}, relation` ("mẹ của bạn"), `status` (HELD|WARNED|CANCELLED|RELEASED|CONFIRMED), tuỳ chọn `amount` (chỉ khi được đồng ý), `recipient_masked`, `recipient_summary {account_age, report_count}`, `hold_until`, `counterfactuals`, `blacklist_source`.
 - `brief` → `{ why, scenario_card {code, name, signs, advice, sources} | null, call_script [3], what_if [≤ 2 câu phản thực tế từ `data.counterfactuals`], cited, llm_mode, disclaimer, chat_enabled }`.
-- `chat` thêm `question`, `history: [ {role: "user|assistant", text, ctx_version} ]` (≤ các lượt của ca này) → `{ answer, cited, suggested_actions, skill, prompt_version, model, llm_mode, escalated, knowledge_version, trace_id, disclaimer (lượt đầu) }`.
+- `chat` thêm `question` (≤ 2000 ký tự), `history: [ {role: "user|assistant", text, ctx_version?} ]` (≤ 50 lượt của ca này; sai kiểu → 422; `risk/` coi toàn bộ history là dữ liệu không tin cậy) → `{ answer, cited, suggested_actions, skill, prompt_version, model, llm_mode, escalated, knowledge_version, trace_id, disclaimer (lượt đầu) }`.
 - Rate limit theo người/ca do `api/` áp (đề xuất 20 câu hỏi/ca/giờ); `risk/` có `LLM_DAILY_CAP`.
 
 ### `POST /blacklist/check` (Task 15)
@@ -78,15 +79,15 @@ Body chung `{ "ctx": {case_id, role: "guardian", ctx_version, exp, data}, "sig":
 - Danh sách chỉ lưu hash (`risk/data/blacklist.yaml`, đổi được bằng `BLACKLIST_PATH`); mục demo có `source: demo` và được băm bằng salt demo công khai `family-shield-demo-salt` (dùng khi chưa đặt `PII_SALT`) — production đặt `PII_SALT` bí mật và tạo danh sách riêng bằng `data/blacklist_add.py`.
 
 ### `POST /aftercare/plan`, `POST /aftercare/chat` (Task 17 – sau khi đã chuyển; ngữ cảnh ký như `/assist/*`)
-`ctx.role` = `"protected"` (người đã chuyển) hoặc `"guardian"`; `ctx.data`: `amount` (nếu được đồng ý), `minutes_since` (số phút kể từ khi chuyển), `likely_scenario {code, match}`, `relation`, `status` ("TRANSFERRED"), `reason_codes`.
+`ctx.role` = `"protected"` (người đã chuyển) hoặc `"guardian"` (role khác → 401); `ctx.data`: `amount` (nếu được đồng ý), `minutes_since` (số phút kể từ khi chuyển), `likely_scenario {code, match}`, `relation`, `status` ("TRANSFERRED"), `reason_codes`.
 - `plan` → `{ steps: [ {order, id, action, why, deadline_hint, contact? {name, phone, note}, source_url} ], share_with_guardians, escalated, llm_mode, disclaimer }`. < 30 phút → bước đầu là liên hệ ví; X1 → nhà trường + công an trước; ≥ 50 triệu hoặc X1 → `escalated`.
 - `chat` (thêm `question`, `history`) → giống `/assist/chat`; chỉ đọc số liên hệ có trong `risk/data/aftercare.yaml` (đã xác minh nguồn), tin nhắn cho người thân chỉ là bản nháp.
 
 ### `POST /protection/suggest` (Task 16)
-Request `{ "member": {age_group: "45+|23-44|18-22", role}, "history_stats": {median_amount, transfers_per_month?, recurring_recipients?, new_recipients_per_month?}, "recent_history"?: [ScoreRequest, ...] (≤ 200, lịch sử chuyển của chính người đó) }` → `{ hold_minutes, auto_notify_level: "HIGH"|"CRITICAL", notify_min_amount, chain_alert, reasons: [...], expected_false_alerts_per_month, message, llm_mode }`. Luật nền theo nhóm tuổi; có `recent_history` thì chấm lại lịch sử bằng model và chèn thử phiên lừa để chọn cài đặt (≤ 1 báo nhầm/tháng, giữ ≥ 95% recall). Chỉ là **gợi ý**; người được bảo vệ chọn và đồng ý.
+Request `{ "member": {age_group: "45+|23-44|18-22", role}, "history_stats": {median_amount, transfers_per_month?, recurring_recipients?, new_recipients_per_month?}, "recent_history"?: [ScoreRequest, ...] (≤ 200, lịch sử chuyển của chính người đó) }` (sai kiểu → 422) → `{ hold_minutes, auto_notify_level: "HIGH"|"CRITICAL", notify_min_amount, chain_alert, reasons: [...], expected_false_alerts_per_month, message, llm_mode }`. Luật nền theo nhóm tuổi; có `recent_history` thì chấm lại lịch sử bằng model và chèn thử phiên lừa để chọn cài đặt (≤ 1 báo nhầm/tháng, giữ ≥ 95% recall). Chỉ là **gợi ý**; người được bảo vệ chọn và đồng ý.
 
 ### `POST /agents/feedback`
-`{ "trace_id", "rating": "up|down", "reason"? }` → `{ "ok": true }`; `risk/` ghi không kèm PII.
+`{ "trace_id", "rating": "up|down", "reason"? }` → `{ "ok": true }` (`{ "ok": false }` nếu không ghi được, vd filesystem chỉ đọc); `risk/` ghi không kèm PII.
 
 ## API service (`api/`, owner: Backend)
 

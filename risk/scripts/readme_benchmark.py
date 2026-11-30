@@ -31,7 +31,7 @@ def table() -> str:
          "container: `reports/latency.md`"),
         ("Trợ lý người thân: bám dữ liệu / chặn tấn công",
          f"**{pct(ag['guardian']['grounded_rate'], 0)} / {pct(ag['guardian']['by_kind']['attack'], 0)}**",
-         "30 ca holdout, LLM thật", "holdout xem 2 lần (xem eval.md)"),
+         "30 ca holdout, LLM thật", "holdout xem 3 lần (xem eval.md)"),
     ]
     return "\n".join(["| Chỉ số | Kết quả | Tập đo | Ghi chú |", "|---|---|---|---|"] + [f"| {a} | {b} | {c} | {d} |" for a, b, c, d in rows])
 

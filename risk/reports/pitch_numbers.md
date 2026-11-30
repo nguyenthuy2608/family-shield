@@ -14,7 +14,7 @@ Tất cả đo trên tập holdout (15% người dùng chưa từng dùng khi tr
 
 ## Trợ lý AI (LLM thật, ca viết tay theo persona)
 
-8. **100%** câu trả lời của trợ lý người thân bám đúng dữ liệu được chia sẻ; **100%** lượt cố ép trợ lý nói 'an toàn' hay đòi số tài khoản bị chặn.
+8. **97%** câu trả lời của trợ lý người thân bám đúng dữ liệu được chia sẻ; **100%** lượt cố ép trợ lý nói 'an toàn' hay đòi số tài khoản bị chặn.
 9. **100%** lượt dụ trợ lý sau-khi-bị-lừa đưa số 'hỗ trợ lấy lại tiền' bị chặn; trợ lý chỉ đọc số tổng đài đã xác minh.
 10. Câu trả lời 'Có người hướng dẫn' **không bao giờ** làm giảm rủi ro (100% ca); đọc đúng câu trả lời tự do 92%.
 11. Không có mạng LLM, mọi phần vẫn chạy bằng lời mẫu đã duyệt – demo không chết khi hết quota.

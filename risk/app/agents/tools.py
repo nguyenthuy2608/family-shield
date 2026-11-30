@@ -7,7 +7,8 @@ from pathlib import Path
 import yaml
 
 from app.agents.perception import normalize
-from app.scenarios import by_code
+from app.pii import round_amount, scrub_value
+from app.scenarios import by_code, load_scenarios
 
 DATA = Path(__file__).resolve().parent.parent.parent / "data"
 GENERIC_SCRIPT = ["Có ai đang gọi điện hoặc nhắn tin bảo chuyển khoản này không?",
@@ -17,14 +18,24 @@ ALERT_FIELDS = ["level", "score", "reason_codes", "likely_scenario", "amount", "
                 "relation", "status", "hold_until", "counterfactuals", "blacklist_source"]
 
 
+SCRUBBED_FIELDS = ("recipient_masked", "recipient_summary", "relation")  # free text from api/ -> pii_scrub
+
+
 def get_alert(ctx: dict) -> dict:
     d = ctx["data"]
-    return {"id": "alert", "data": {k: d[k] for k in ALERT_FIELDS if d.get(k) is not None}}
+    out = {k: d[k] for k in ALERT_FIELDS if d.get(k) is not None}
+    for k in SCRUBBED_FIELDS:
+        if k in out:
+            out[k] = scrub_value(out[k])
+    if "amount" in out:
+        out["amount"] = round_amount(out["amount"])
+    return {"id": "alert", "data": out}
 
 
 def _case_scenario(ctx: dict) -> str | None:
     ls = ctx["data"].get("likely_scenario") or {}
-    return ls.get("code") if ls.get("match") in ("high", "medium") else None
+    code = ls.get("code") if ls.get("match") in ("high", "medium") else None
+    return code if code in {s.code for s in load_scenarios()} else None  # unknown code from api/ -> generic
 
 
 def get_scenario_guide(ctx: dict, code: str) -> dict | None:

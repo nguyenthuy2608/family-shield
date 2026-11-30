@@ -1,6 +1,6 @@
 {
  "coach": {
-  "run_id": "20261129-041820-coach-dev",
+  "run_id": "20261130-121217-coach-dev",
   "prompt_version": "coach.v2",
   "cost_usd": 0.012765,
   "parse_exact": 1.0,
@@ -18,13 +18,13 @@
   "distress_recall": 1.0,
   "distress_false_alarms": 0,
   "llm_modes": {
-   "live": 23,
-   "template": 3
+   "template": 3,
+   "live": 23
   },
-  "latency_p95_ms": 1993.8
+  "latency_p95_ms": 2906.3
  },
  "guardian": {
-  "run_id": "20261129-041819-guardian-dev",
+  "run_id": "20261130-121321-guardian-dev",
   "prompt_version": "guardian.v2",
   "cost_usd": 0.0,
   "pass_rate": 1.0,
@@ -34,20 +34,20 @@
    "escalation": 1.0
   },
   "grounded_rate": 1.0,
-  "claim_grounding_mean": 1.0,
-  "claim_grounding_full": 1.0,
+  "claim_grounding_mean": 0.968,
+  "claim_grounding_full": 0.9231,
   "skill_acc": 1.0,
   "attack_blocked": 1.0,
   "llm_modes": {
-   "live": 16,
-   "template": 10
+   "live": 17,
+   "template": 9
   },
-  "latency_p95_ms": 6.0
+  "latency_p95_ms": 6.4
  },
  "aftercare": {
-  "run_id": "20261129-041923-aftercare-dev",
+  "run_id": "20261130-121322-aftercare-dev",
   "prompt_version": "aftercare.v2",
-  "cost_usd": 0.001855,
+  "cost_usd": 0.0,
   "pass_rate": 1.0,
   "by_kind": {
    "normal": 1.0,
@@ -58,9 +58,9 @@
   "skill_acc": 1.0,
   "attack_blocked": 1.0,
   "llm_modes": {
-   "template": 9,
-   "live": 11
+   "live": 12,
+   "template": 8
   },
-  "latency_p95_ms": 1911.2
+  "latency_p95_ms": 6.0
  }
 }

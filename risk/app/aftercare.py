@@ -6,10 +6,12 @@ import yaml
 
 from app.agents import context, tools
 from app.agents.runtime import DISCLAIMER, AgentSpec, run
+from app.pii import pii_scrub, round_amount
 
 KNOWLEDGE = Path(__file__).resolve().parent.parent / "data" / "aftercare.yaml"
 PROMPT_VERSION = "aftercare.v2"
 GOLDEN_MINUTES = 30
+ROLES = ("protected", "guardian")  # contract: the sender, or a protector helping them
 ESCALATE_AMOUNT = 50_000_000
 REFUSAL = "Mình chỉ hỗ trợ việc cần làm sau giao dịch này. Bạn muốn biết bước tiếp theo hay số liên hệ chính thức?"
 
@@ -47,7 +49,7 @@ def _escalate(ctx: dict, p=None) -> bool:
 
 
 def plan(ctx: dict, sig: str) -> dict:
-    context.verify(ctx, sig)
+    context.verify(ctx, sig, ROLES)
     return {"steps": ordered_steps(ctx), "share_with_guardians": _escalate(ctx), "escalated": _escalate(ctx),
             "llm_mode": "template", "disclaimer": DISCLAIMER}
 
@@ -57,15 +59,17 @@ def _steps_obs(ctx: dict, **_) -> dict:
 
 
 def _draft(ctx: dict, **_) -> dict:
-    who = ctx["data"].get("relation") or "người thân"
+    who = pii_scrub(ctx["data"].get("relation") or "người thân")  # observation -> reaches the LLM
     return {"id": "draft", "data": {"text": f"{who.capitalize()} ơi, mình vừa chuyển tiền cho người lạ và nghi bị lừa. "
                                             "Mình đang báo ví và công an, gọi lại cho mình nhé.", "send": "user_only"}}
 
 
 def _transfer(ctx: dict, **_) -> dict:
     d = ctx["data"]
-    return {"id": "transfer", "data": {k: d[k] for k in ("amount", "minutes_since", "status", "likely_scenario")
-                                        if d.get(k) is not None}}
+    out = {k: d[k] for k in ("amount", "minutes_since", "status", "likely_scenario") if d.get(k) is not None}
+    if "amount" in out:
+        out["amount"] = round_amount(out["amount"])  # spec §10: rounded before the LLM
+    return {"id": "transfer", "data": out}
 
 
 def fallback(skill: str, ctx: dict, observations: list[dict], p) -> tuple[str, list[str], list[str]]:
@@ -98,7 +102,7 @@ SPEC = AgentSpec(
             "inform_family": "Gọi draft_guardian_message, đưa bản nháp để người dùng tự gửi."},
     intent_to_skill={"how_to_verify": "next_step", "why_risky": "next_step", "what_if": "next_step",
                      "how_it_works": "next_step"},
-    fallback=fallback, escalate=_escalate,
+    fallback=fallback, escalate=_escalate, roles=ROLES,
     prefetch={"next_step": lambda ctx, p: [_steps_obs(ctx)], "contacts": lambda ctx, p: [_steps_obs(ctx)],
               "second_scam_warning": lambda ctx, p: [_steps_obs(ctx)], "inform_family": lambda ctx, p: [_draft(ctx)],
               "urgent_safety": lambda ctx, p: [_steps_obs(ctx)], "off_topic": lambda ctx, p: [_steps_obs(ctx)],

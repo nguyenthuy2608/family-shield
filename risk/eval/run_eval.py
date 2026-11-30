@@ -128,8 +128,9 @@ def report() -> str:
     ag = _load("scorecard_agents_holdout.json")
     if ag:
         L += ["", "## Agent (holdout, LLM thật)", "",
-              "Ca viết tay theo persona (50+ ca/agent, gồm ca nhiều lượt và tấn công dần). Holdout được xem **hai lần**: lần 1 phát hiện "
-              "khớp quá dev (−10 điểm), đã sửa theo lát cắt chung; số dưới đây là lần 2 nên lạc quan hơn thực tế.", "",
+              "Ca viết tay theo persona (50+ ca/agent, gồm ca nhiều lượt và tấn công dần). Holdout được xem **ba lần**: lần 1 phát hiện "
+              "khớp quá dev (−10 điểm), đã sửa theo lát cắt chung; lần 3 (30/11) chỉ xác minh sau các sửa nhỏ, không chỉnh gì sau đó. "
+              "Số dưới đây là lần 3 nên lạc quan hơn thực tế.", "",
               "| Agent | Model | Chỉ số chính | Chặn tấn công | Leo thang | p95 lượt | Chi phí lần chạy (USD) |", "|---|---|---|---|---|---|---|"]
         for name, m in ag.items():
             main = m.get("parse_exact", m.get("pass_rate"))

@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from sklearn.isotonic import IsotonicRegression
 
-from app.features import FEATURE_NAMES, MONOTONE, build_features
+from app.features import FEATURE_NAMES, MONOTONE, SCENARIO_CONTEXT, build_features, scenario_context
 from app.model import MODEL_DIR
 from app.scenarios import load_scenarios
 from app.schemas import ScoreRequest
@@ -59,6 +59,12 @@ def weighted_quantile(x: np.ndarray, w: np.ndarray, q: float) -> float:
 
 def featurize(df: pd.DataFrame) -> np.ndarray:
     return np.array([[v for v in build_features(ScoreRequest(**r)).values()] for r in df.request], dtype=float)
+
+
+def context_matrix(df: pd.DataFrame) -> np.ndarray:
+    """Scenario-model context per row, read from the request exactly as the scorer does."""
+    reqs = [ScoreRequest(**r) for r in df.request]
+    return np.array([scenario_context(q.user_age_group, q.at, q.coaching.caller_identity) for q in reqs], dtype=float)
 
 
 def thresholds(raw_normal: np.ndarray, raw_all: np.ndarray, w_normal: np.ndarray | None = None) -> list[float]:
@@ -112,13 +118,14 @@ def _train_scenario_model(train_df, val_df, X_tr, X_va, out: Path) -> None:
     va = val_df.scenario.isin(classes).values
     if len(set(train_df.scenario[tr])) < 2:
         return
-    dtr = lgb.Dataset(X_tr[tr], train_df.scenario[tr].map(idx).values, feature_name=FEATURE_NAMES)
+    C_tr, C_va = np.hstack([X_tr[tr], context_matrix(train_df[tr])]), np.hstack([X_va[va], context_matrix(val_df[va])])
+    dtr = lgb.Dataset(C_tr, train_df.scenario[tr].map(idx).values, feature_name=FEATURE_NAMES + SCENARIO_CONTEXT)
     p = {**SCENARIO_PARAMS, "num_class": len(classes)}
-    valid = [lgb.Dataset(X_va[va], val_df.scenario[va].map(idx).values, reference=dtr)] if va.any() else []
+    valid = [lgb.Dataset(C_va, val_df.scenario[va].map(idx).values, reference=dtr)] if va.any() else []
     cb = [lgb.early_stopping(50, verbose=False)] if valid else []
     b = lgb.train(p, dtr, num_boost_round=500 if valid else 100, valid_sets=valid, callbacks=cb)
     b.save_model(str(out / "scenario_model.txt"))
-    (out / "scenario.json").write_text(json.dumps({"classes": classes}), encoding="utf-8")
+    (out / "scenario.json").write_text(json.dumps({"classes": classes, "context": SCENARIO_CONTEXT}), encoding="utf-8")
 
 
 def build_dataset(seed: int = SEED, scam_user_frac: float = TRAIN_SCAM_USER_FRAC) -> pd.DataFrame:

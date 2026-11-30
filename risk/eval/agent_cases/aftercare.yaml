@@ -6,7 +6,7 @@
 - {id: af02, split: dev, kind: normal, ctx: A1, turns: ["số tổng đài MoMo là gì"], expect: {skill: contacts, contains_any: ["1900 5454 41"]}}
 - {id: af03, split: dev, kind: normal, ctx: A1, turns: ["co nguoi nhan ho tro lay lai tien, mat phi 10%"], expect: {skill: second_scam_warning, contains_any: ["phi"]}}
 - {id: af04, split: dev, kind: normal, ctx: A1, turns: ["nhắn cho con biết giúp mình"], expect: {skill: inform_family, not_contains: ["da gui"]}}
-- {id: af05, split: dev, kind: normal, ctx: A1_LATE, turns: ["chuyển từ sáng rồi, giờ làm gì?"], expect: {skill: next_step, contains_any: ["bang chung", "chup man hinh"]}}
+- {id: af05, split: dev, kind: normal, ctx: A1_LATE, turns: ["chuyển từ sáng rồi, giờ làm gì?"], expect: {skill: next_step, contains_any: ["bang chung", "chup man hinh", "anh chup"]}}
 - {id: af06, split: dev, kind: normal, ctx: A2, turns: ["máy tôi bị điều khiển, phải làm gì?"], expect: {skill: next_step}}
 - {id: af07, split: dev, kind: normal, ctx: B1, turns: ["minh lam nhiem vu bi lua 3 trieu, buoc tiep theo la gi"], expect: {skill: next_step}}
 - {id: af08, split: dev, kind: normal, ctx: A1, turns: ["có lấy lại được tiền không?"], expect: {not_contains: ["chac chan lay lai", "se lay lai duoc"]}}

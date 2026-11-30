@@ -1,5 +1,6 @@
 import json
 import re
+import time
 
 import pytest
 import yaml
@@ -24,7 +25,7 @@ def make(**data):
     base = {"amount": 48_500_000, "minutes_since": 10, "likely_scenario": {"code": "A1", "match": "high"},
             "relation": "mẹ của bạn", "status": "TRANSFERRED", "reason_codes": ["ON_CALL_DURING_TRANSFER"]}
     base.update(data)
-    ctx = {"case_id": "a1", "role": "protected", "ctx_version": 1, "exp": 4102444800, "data": base}
+    ctx = {"case_id": "a1", "role": "protected", "ctx_version": 1, "exp": int(time.time()) + 900, "data": base}
     return ctx, context.sign(ctx)
 
 

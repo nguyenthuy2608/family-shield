@@ -23,6 +23,18 @@ FEATURE_NAMES = [
     "new_recipient_rate_30d", "dormant_then_large",
 ]
 
+# Scenario model only (not the risk score): who is targeted and when. B3 (fake police vs students) and A1 share the
+# same transfer signals; B2 peaks in Aug–Sep. Who the victim says is asking separates scenarios with the same
+# transfer pattern (A3/X1 vs A1, B4). Unknown -> NaN (LightGBM missing branch).
+SCENARIO_CONTEXT = ["user_age_group", "month", "caller_identity"]
+AGE_CODE = {"18-22": 0.0, "23-44": 1.0, "45+": 2.0}
+IDENTITY_CODE = {"other": 0.0, "authority": 1.0, "relative_news": 2.0, "acquaintance": 3.0, "job_invest": 4.0}
+
+
+def scenario_context(age_group: str | None, at, caller_identity: str | None = None) -> list[float]:
+    return [AGE_CODE.get(age_group, float("nan")), float(at.month), IDENTITY_CODE.get(caller_identity, float("nan"))]
+
+
 _INCREASING = {
     "amount_to_balance", "log_amount", "amount_vs_user_median", "is_new_recipient", "recipient_flagged", "chain_len", "growth_ratio", "cum_out_to_balance", "rapid_debits",
     "topup_then_out", "recipient_unique_senders_24h", "recipient_report_count", "on_call", "remote_access_app",

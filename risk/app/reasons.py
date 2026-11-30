@@ -69,7 +69,9 @@ def apply_floors(f: dict[str, float], score: int, codes: list[str]) -> tuple[int
         # secrecy ("dặn không được kể với người nhà") counts like coached: the model gives it ~0 gain (final review #3)
         ((f["coached"] > 0 or f["secrecy_requested"] > 0) and bool(others), 80, "COACHING_SIGNS"),
         (f["recipient_report_count"] >= 3, 60, "REPORTED_RECIPIENT"),
-        (f["recipient_account_age_days"] < 7 and f["recipient_unique_senders_24h"] >= 5, 80, "MULE_PATTERN"),
+        # a wallet-registered organisation (new shop, school) is not a mule: dev N6 false CRITICALs (30/11)
+        (f["recipient_account_age_days"] < 7 and f["recipient_unique_senders_24h"] >= 5
+         and f["recipient_is_registered_org"] == 0, 80, "MULE_PATTERN"),
     ]
     floor_codes = []
     for hit, floor, code in floors:

@@ -2,6 +2,7 @@
 
 Noise rates and recipient profiles follow spec §8; every assumption is listed in DATA_CARD.md.
 """
+import zlib
 from datetime import timedelta
 from functools import lru_cache
 
@@ -193,6 +194,16 @@ DEVICE_P = {"on_call": "p_on_call", "remote_access_app": "p_remote", "pasted_acc
 AMOUNT_SIGNALS = {"amount_to_balance", "amount_vs_user_median", "cum_out_to_balance"}
 P_HOUR_OVERLAP = .5  # share of scam sessions at the user's usual hours instead of the scenario's
 P_AMOUNT_OVERLAP = .3  # share of scam sessions whose amounts look like the user's own transfers (assumption)
+# coach "Ai đang yêu cầu bạn chuyển khoản này?": who the scammer claims to be, per scenario (scenarios.yaml)
+CALLER_IDENTITY = {"A1": "authority", "A2": "authority", "B3": "authority", "A3": "relative_news", "X1": "relative_news",
+                   "B4": "acquaintance", "A4": "job_invest", "B1": "job_invest", "B2": "job_invest"}
+P_IDENTITY_TRUTHFUL = .5  # assumption: half of victims name who is asking, the rest pick "other" (told to hide it)
+
+
+def caller_identity(code: str, sid: str) -> str:
+    """Own RNG per session (stable crc32), so the main stream and the risk model's data stay byte-identical."""
+    rng = np.random.default_rng(zlib.crc32(f"who:{sid}".encode()))
+    return CALLER_IDENTITY[code] if rng.random() < P_IDENTITY_TRUTHFUL else "other"
 
 
 def _signal_plan(rng, p) -> dict[str, bool]:
@@ -205,7 +216,7 @@ def _injected(on: dict, req: dict, new_recipient: bool, amount_off: bool, scenar
     sig = [k for k, v in on.items() if v]
     sig += [k for k in ("on_call", "remote_access_app", "pasted_account", "new_device", "family_alert_24h",
                         "note_risky_keyword") if req.get(k)]
-    sig += [k for k, v in req["coaching"].items() if v]
+    sig += [k for k, v in req["coaching"].items() if v and k != "caller_identity"]  # identity is not a risk signal
     if new_recipient:
         sig += ["recipient"] + (["is_new_recipient"] if step == 0 else [])
     if not amount_off:
@@ -238,7 +249,7 @@ def _scam_session(rng, code, params, anchor, user_id, age_group, fanin, sid, ove
     device = {sig: bool(rng.random() < p[key]) if sig not in on else on[sig] for sig, key in DEVICE_P.items()}
     coach_at = int(rng.integers(1, steps + 1))  # coaching answers appear from this step on
     coaching = {"coached": int(rng.random() < p["p_coached"]), "secrecy_requested": int(rng.random() < p["p_secrecy"]),
-                "urgency_pressure": int(rng.random() < p["p_urgency"])}
+                "urgency_pressure": int(rng.random() < p["p_urgency"]), "caller_identity": caller_identity(code, sid)}
     note = bool(rng.random() < p["p_note"])
     # an amount signal switched off -> the transfer looks like this user's normal amounts
     amount_off = any(sig in on and not on[sig] for sig in AMOUNT_SIGNALS) or \
@@ -431,6 +442,8 @@ def generate(berka_df: pd.DataFrame, fanin: dict, seed: int, demo_copies: int = 
 
     rows += _demo_sessions(rng, demo_copies, fanin, scen)
     df = pd.DataFrame(rows)
+    # api/ sends the sender's age group (scenario model only); keep the request the single source for train and serve
+    df["request"] = [{**r, "user_age_group": a} for r, a in zip(df.request, df.age_group)]
     flip = rng.random(len(df))
     scam = df.scenario.isin(SCAM)
     df.loc[scam & (flip < LABEL_FLIP["scam"]), "label"] = 0

@@ -19,10 +19,15 @@ class RecentTx(BaseModel):
     _vn = field_validator("at")(lambda cls, v: to_vn(v))
 
 
+# coach 'Ai đang yêu cầu bạn chuyển khoản này?' — scenario model only, never the risk score
+CallerIdentity = Literal["other", "authority", "relative_news", "acquaintance", "job_invest"]
+
+
 class Coaching(BaseModel):
     coached: int = Field(default=0, ge=0, le=1)
     secrecy_requested: int = Field(default=0, ge=0, le=1)
     urgency_pressure: int = Field(default=0, ge=0, le=1)
+    caller_identity: CallerIdentity | None = None  # None = not asked / not answered
 
 
 class ScoreRequest(BaseModel):
@@ -58,6 +63,8 @@ class ScoreRequest(BaseModel):
     user_usual_hours: list[int] | None = Field(default=None, min_length=2, max_length=2)  # [from_hour, to_hour]
     days_since_last_out: int | None = Field(default=None, ge=0)
     user_new_recipients_30d: int | None = Field(default=None, ge=0)
+    # sender's age group: used only by the likely-scenario model, never by the risk score
+    user_age_group: Literal["18-22", "23-44", "45+"] | None = None
 
     _vn = field_validator("at")(lambda cls, v: to_vn(v))
 

@@ -2,6 +2,7 @@
 from app import explain, llm
 from app.agents import tools
 from app.agents.runtime import DISCLAIMER, AgentSpec, run, validate
+from app.pii import pii_scrub
 
 PROMPT_VERSION = "guardian.brief.v1"
 REFUSAL = "Mình chỉ hỗ trợ về cảnh báo giao dịch này. Bạn muốn biết vì sao giao dịch rủi ro, hay nên hỏi gì khi gọi kiểm tra?"
@@ -101,13 +102,13 @@ BRIEF_SYSTEM = (
 def brief(ctx: dict, sig: str, client=None) -> dict:
     """Parts 1–3 of the verification screen; cached by (codes, scenario, relation) through the LLM cache."""
     from app.agents import context
-    context.verify(ctx, sig)
+    context.verify(ctx, sig, SPEC.roles)
     why, cited = _why_template(ctx)
     guide = tools.get_scenario_guide(ctx, (ctx["data"].get("likely_scenario") or {}).get("code"))
     script = tools.get_call_script(ctx)
     obs = [tools.get_alert(ctx), script] + ([guide] if guide else [])
     mode = "template"
-    payload = {"why": why, "relation": _who(ctx), "codes": ctx["data"].get("reason_codes"),
+    payload = {"why": why, "relation": pii_scrub(_who(ctx)), "codes": ctx["data"].get("reason_codes"),
                "scenario": guide["data"]["code"] if guide else None}
     try:
         out, _ = llm.complete_json("assist", PROMPT_VERSION, BRIEF_SYSTEM, payload, max_tokens=150, client=client)

@@ -42,7 +42,7 @@ def test_bad_signature_401():
     ctx, sig = signed()
     client = TestClient(app)
     assert client.post("/assist/brief", json={"ctx": ctx, "sig": "0" * 64}).status_code == 401
-    assert client.post("/assist/chat", json={"ctx": ctx, "sig": sig[:-1] + "0", "question": "?"}).status_code == 401
+    assert client.post("/assist/chat", json={"ctx": ctx, "sig": sig[:-1] + ("1" if sig.endswith("0") else "0"), "question": "?"}).status_code == 401
     assert client.post("/assist/brief", json={"ctx": ctx, "sig": sig}).status_code == 200
 
 
@@ -121,7 +121,8 @@ def test_long_history_is_summarised(monkeypatch):
     hist = [{"role": "user" if i % 2 == 0 else "assistant", "text": f"câu {i}"} for i in range(10)]
     c = FakeClient(content=json.dumps({"answer": "Mẹ của bạn đang nghe điện thoại.", "cited": ["alert"]}))
     assist.chat(ctx, sig, "vì sao rủi ro?", history=hist, client=c)
-    payload = json.loads(c.calls[0]["messages"][-1]["content"].split("\n<untrusted_user_content>")[0])
+    user = c.calls[0]["messages"][-1]["content"]
+    payload = json.loads(user.split("<untrusted_user_content>")[1].removesuffix("</untrusted_user_content>"))
     assert len(payload["history"]) == 6 and payload["history_summary"].startswith("Trước đó")
 
 

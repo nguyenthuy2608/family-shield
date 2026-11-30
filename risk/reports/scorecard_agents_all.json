@@ -1,6 +1,6 @@
 {
  "perception": {
-  "run_id": "20261129-033017-perception-all",
+  "run_id": "20261130-163855-perception-all",
   "prompt_version": "rules",
   "cost_usd": 0.0,
   "all_fields": 0.9667,
@@ -10,5 +10,13 @@
   "cues_acc": 1.0,
   "pii_acc": 1.0,
   "gate_0.90": true
+ },
+ "memory": {
+  "run_id": "20261130-163855-memory-all",
+  "prompt_version": "rules",
+  "cost_usd": 0.0,
+  "fact_retention": 1.0,
+  "gate_0.95": true,
+  "max_summary_chars": 211
  }
 }

@@ -68,6 +68,7 @@ class AgentSpec:
     intent_to_skill: dict[str, str] = field(default_factory=dict)
     escalate: Callable = lambda ctx, p: False
     prefetch: dict[str, Callable] = field(default_factory=dict)  # skill -> fn(ctx, perception) -> list[obs]
+    roles: tuple[str, ...] = ("guardian",)  # ctx.role values this agent serves (contract)
 
     def prompt(self) -> tuple[str, str]:
         version = os.environ.get("AGENT_PROMPT_VERSION", DEFAULT_PROMPT_VERSION)
@@ -187,7 +188,7 @@ def choose_skill(spec: AgentSpec, p: Perception, text: str) -> str:
 
 
 def run(spec: AgentSpec, ctx: dict, sig: str, user_msg: str, history: list[dict] | None = None, client=None) -> dict:
-    context.verify(ctx, sig)  # raises ContextError -> 401
+    context.verify(ctx, sig, spec.roles)  # raises ContextError -> 401 (ContextMalformed -> 422)
     history = history or []
     t0 = time.perf_counter()
     p = perceive(user_msg)
@@ -208,15 +209,17 @@ def run(spec: AgentSpec, ctx: dict, sig: str, user_msg: str, history: list[dict]
              "prompt_version": prompt_version, "knowledge_version": tools.knowledge_version(), "tool_calls": [],
              "validator": [], "fallback": False, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
     answer, cited, actions, mode, model = None, [], [], "template", None
+    # history is client-supplied (both roles): data for the model, never instructions -> inside the untrusted block
+    untrusted = json.dumps({"history_summary": summary,
+                            "history": [{"role": h.get("role"), "text": pii_scrub(h.get("text", ""))} for h in recent],
+                            "question": question}, ensure_ascii=False)
     if skill not in ("off_topic", "clarify", "urgent_safety", "escalate_human"):
         try:
             for _ in range(MAX_TOOL_CALLS + 1):
                 payload = {"skill": skill, "skill_instruction": spec.skills[skill], "update": update,
-                           "history_summary": summary,
-                           "history": [{"role": h.get("role"), "text": pii_scrub(h.get("text", ""))} for h in recent],
                            "observations": observations,
                            "tool_calls_left": MAX_TOOL_CALLS - len(trace["tool_calls"])}
-                out, meta = llm.complete_json(spec.name, prompt_version, system, payload, untrusted=question,
+                out, meta = llm.complete_json(spec.name, prompt_version, system, payload, untrusted=untrusted,
                                               max_tokens=300, client=client)
                 model, mode = meta["model"], "live"
                 for k in ("tokens_in", "tokens_out", "cost_usd"):

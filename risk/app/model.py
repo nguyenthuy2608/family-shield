@@ -5,7 +5,7 @@ from pathlib import Path
 import lightgbm as lgb
 import numpy as np
 
-from app.features import FEATURE_NAMES
+from app.features import FEATURE_NAMES, SCENARIO_CONTEXT
 from app.scenarios import by_code
 from app.schemas import LikelyScenario
 
@@ -29,9 +29,11 @@ class RiskModel:
     def scenario_proba(self, X: np.ndarray) -> np.ndarray:
         return self.scenario_booster.predict(X)
 
-    def likely(self, f: dict[str, float]) -> LikelyScenario:
-        """Multiclass scenario model (Task 3d): top class with p >= 0.5 -> high, 0.3-0.5 -> medium, else none."""
-        p = self.scenario_proba(np.array([[f[n] for n in FEATURE_NAMES]], dtype=float))[0]
+    def likely(self, f: dict[str, float], context: list[float] | None = None) -> LikelyScenario:
+        """Multiclass scenario model (Task 3d): top class with p >= 0.5 -> high, 0.3-0.5 -> medium, else none.
+        context = features.scenario_context(age_group, at, caller_identity); None -> unknown (NaN)."""
+        ctx = context if context is not None else [float("nan")] * len(SCENARIO_CONTEXT)
+        p = self.scenario_proba(np.array([[f[n] for n in FEATURE_NAMES] + list(ctx)], dtype=float))[0]
         return likely_from_proba(p, self.scenario_classes)
 
     @classmethod
@@ -48,6 +50,8 @@ class RiskModel:
         try:  # optional: missing/corrupt scenario model -> rule table (scenarios.likely_scenario)
             classes = json.loads((d / "scenario.json").read_text(encoding="utf-8"))["classes"]
             scen = lgb.Booster(model_file=str(d / "scenario_model.txt"))
+            if scen.num_feature() != len(FEATURE_NAMES) + len(SCENARIO_CONTEXT):
+                raise ValueError("scenario model feature count mismatch")
         except Exception:
             scen, classes = None, None
         return cls(booster, th["knots"], meta["version"], scen, classes)

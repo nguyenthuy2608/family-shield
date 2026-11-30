@@ -1,1 +1,1 @@
-{"classes": ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4", "X1"]}
+{"classes": ["A1", "A2", "A3", "A4", "B1", "B2", "B3", "B4", "X1"], "context": ["user_age_group", "month", "caller_identity"]}

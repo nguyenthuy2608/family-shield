@@ -8,6 +8,7 @@
 import hashlib
 import json
 import os
+import re
 import time
 from datetime import date
 from pathlib import Path
@@ -19,6 +20,14 @@ TIMEOUT_S = 4.0
 PRICES = {"gpt-6-luna": (0.10e-6, 0.50e-6), "gpt-6.1-terra": (1.0e-6, 5.0e-6)}  # terra: 1/5 USD per 1M (29/11)
 # shortcut: daily cap counted per process in memory | upgrade: shared counter (Redis) across replicas
 _calls = {"day": None, "n": 0}
+
+
+_TAG = re.compile(r"<\s*/?\s*untrusted_user_content\s*>", re.IGNORECASE)
+
+
+def wrap_untrusted(text: str) -> str:
+    """User text can never close (or reopen) the untrusted block itself."""
+    return f"<untrusted_user_content>{_TAG.sub(' ', text)}</untrusted_user_content>"
 
 
 class LLMUnavailable(Exception):
@@ -81,8 +90,9 @@ def complete_json(component: str, prompt_version: str, system: str, payload: dic
     model = model_for(component)
     user = json.dumps(payload, ensure_ascii=False, sort_keys=True)
     if untrusted is not None:
-        user += f"\n<untrusted_user_content>{untrusted}</untrusted_user_content>"
-    key = hashlib.sha256(json.dumps([prompt_version, model, system, user]).encode()).hexdigest()
+        user += "\n" + wrap_untrusted(untrusted)
+    effort = os.environ.get("LLM_REASONING_EFFORT", "none")
+    key = hashlib.sha256(json.dumps([prompt_version, model, system, user, effort, max_tokens]).encode()).hexdigest()
     path = CACHE_DIR / f"{key}.json"
     meta = {"llm_mode": "live", "cached": False, "model": model, "prompt_version": prompt_version,
             "component": component, "latency_ms": 0.0, "tokens_in": 0, "tokens_out": 0, "cost_usd": 0.0}
@@ -106,13 +116,13 @@ def complete_json(component: str, prompt_version: str, system: str, payload: dic
             model=model, messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             response_format={"type": "json_object"}, max_completion_tokens=max_tokens, timeout=TIMEOUT_S,
             # gpt-6-luna is a reasoning model: hidden reasoning tokens would eat max_tokens and leave empty output
-            reasoning_effort=os.environ.get("LLM_REASONING_EFFORT", "none"))
+            reasoning_effort=effort)
         out = json.loads(r.choices[0].message.content)
-    except Exception as e:  # timeout, HTTP error, refusal, bad JSON
+        tin, tout = int(r.usage.prompt_tokens), int(r.usage.completion_tokens)
+    except Exception as e:  # timeout, HTTP error, refusal, bad JSON, no usage
         raise LLMUnavailable(type(e).__name__) from e
     if not isinstance(out, dict):
         raise LLMUnavailable("not_an_object")
-    tin, tout = r.usage.prompt_tokens, r.usage.completion_tokens
     pin, pout = PRICES.get(model, PRICES[DEFAULT_MODEL])
     meta.update(latency_ms=round((time.perf_counter() - t0) * 1000, 1), tokens_in=tin, tokens_out=tout,
                 cost_usd=tin * pin + tout * pout)

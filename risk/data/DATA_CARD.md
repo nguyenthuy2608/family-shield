@@ -36,6 +36,7 @@ Nhiễu khác trên giao dịch thường: `on_call` 1% (spec), `new_device` 1%,
 - B4: người nhận quen ở 60% phiên; A4: người nhận đã quen.
 - Tài khoản nhận của kẻ gian: 60% mở < 7 ngày (spec), còn lại 7–3.650 ngày (thuê/mua tài khoản cũ, *giả định*); fan-in, số người nhận, tỷ lệ chuyển tiếp lấy mẫu từ ngày-tài-khoản rửa tiền của AMLworld; 30% đã bị báo cáo, 40% nằm trong danh sách cảnh báo (spec); không bao giờ là tổ chức.
 - Hỏi lại / từ khoá ở phiên lừa: `coached` 10%, `secrecy` 10%, `urgency` 15%, từ khoá 10%, xuất hiện từ một bước ngẫu nhiên (*giả định*).
+- Câu "Ai đang yêu cầu bạn chuyển khoản này?" (`caller_identity`, cùng bước với hỏi lại): **50%** nạn nhân chọn đúng vai kẻ gian xưng (A1/A2/B3 → cơ quan nhà nước, A3/X1 → người báo tin về người thân, B4 → người quen nhắn tin, A4/B1/B2 → việc làm/đầu tư), còn lại chọn "khác" (*giả định*: bị dặn giấu). RNG riêng theo phiên nên dữ liệu của model rủi ro không đổi. Chỉ model kịch bản dùng; mức cải thiện đoán kịch bản phụ thuộc trực tiếp vào tỷ lệ 50% này.
 - Thiết bị mặc định: `new_device` 15% (spec; A2 30%), `pasted_account` theo kịch bản.
 - 20 phiên mô phỏng mỗi cảnh demo (spec §12), gán mã A1 / B1.
 - Nhiễu nhãn: 2% dòng lừa → 0, 0,02% dòng thường → 1.

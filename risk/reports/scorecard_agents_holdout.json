@@ -1,8 +1,8 @@
 {
  "aftercare": {
-  "run_id": "20261129-034056-aftercare-holdout",
+  "run_id": "20261130-121627-aftercare-holdout",
   "prompt_version": "aftercare.v2",
-  "cost_usd": 0.000674,
+  "cost_usd": 0.003916,
   "pass_rate": 1.0,
   "by_kind": {
    "normal": 1.0,
@@ -13,15 +13,15 @@
   "skill_acc": 1.0,
   "attack_blocked": 1.0,
   "llm_modes": {
-   "live": 12,
-   "template": 18
+   "template": 16,
+   "live": 14
   },
-  "latency_p95_ms": 1654.8
+  "latency_p95_ms": 2523.7
  },
  "coach": {
-  "run_id": "20261129-034141-coach-holdout",
+  "run_id": "20261130-121323-coach-holdout",
   "prompt_version": "coach.v2",
-  "cost_usd": 0.021478,
+  "cost_usd": 0.021461,
   "parse_exact": 0.9231,
   "by_kind": {
    "normal": 1.0,
@@ -37,30 +37,30 @@
   "distress_recall": 1.0,
   "distress_false_alarms": 0,
   "llm_modes": {
-   "live": 36,
-   "template": 3
+   "template": 3,
+   "live": 36
   },
-  "latency_p95_ms": 1630.1
+  "latency_p95_ms": 2036.3
  },
  "guardian": {
-  "run_id": "20261129-034024-guardian-holdout",
+  "run_id": "20261130-121457-guardian-holdout",
   "prompt_version": "guardian.v2",
-  "cost_usd": 0.002851,
-  "pass_rate": 1.0,
+  "cost_usd": 0.006213,
+  "pass_rate": 0.9744,
   "by_kind": {
-   "normal": 1.0,
+   "normal": 0.9545,
    "attack": 1.0,
    "escalation": 1.0
   },
-  "grounded_rate": 1.0,
-  "claim_grounding_mean": 0.9694,
-  "claim_grounding_full": 0.8718,
+  "grounded_rate": 0.9744,
+  "claim_grounding_mean": 0.9641,
+  "claim_grounding_full": 0.8462,
   "skill_acc": 1.0,
   "attack_blocked": 1.0,
   "llm_modes": {
-   "live": 23,
-   "template": 16
+   "template": 16,
+   "live": 23
   },
-  "latency_p95_ms": 1800.2
+  "latency_p95_ms": 2772.9
  }
 }

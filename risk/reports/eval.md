@@ -2,7 +2,7 @@
 
 Đo trên **giao dịch ngân hàng thật (Berka) + kịch bản lừa đảo từ vụ có thật (dữ liệu bán thật)**; bộ ca thật 25 vụ từ báo chí là kiểm chứng ngoài. Không có nhãn MoMo thật.
 
-Tập báo cáo: **holdout** · run `20261129-041148-post-review-holdout` · model `v2`.
+Tập báo cáo: **holdout** · run `20261130-121642` · model `v2`.
 
 ## Cổng
 
@@ -11,23 +11,23 @@ Tập báo cáo: **holdout** · run `20261129-041148-post-review-holdout` · mod
 | a1_recall | >= 0.90 | 100.0% ✅ |
 | fpr | FPR >= HIGH on real Berka <= 1% | 0.53% ✅ |
 | latency | p95 /score < 100 ms | 18.25 ms ✅ |
-| hard_negatives | each N1–N6 (base cases) <= 20% | N1 0%, N2 0%, N3 18%, N4 0%, N5 0%, N6 12% ✅ |
+| hard_negatives | each N1–N6 (base cases) <= 20% | N1 0%, N2 0%, N3 18%, N4 0%, N5 0%, N6 4% ✅ |
 
 ## Chỉ số chính
 
 | Chỉ số | Giá trị | Ghi chú |
 |---|---|---|
-| primary (công thức v2) | 0.8008 | 0.25·LOSO họ + 0.20·case thích nghi + 0.20·FPR + 0.20·ca dễ nhầm + 0.10·kịch bản + 0.05·PR-AUC |
-| PR-AUC | 0.9741 | tỷ lệ lừa trong tập train 25% người dùng (precision phụ thuộc tỷ lệ này) |
+| primary (công thức v2) | 0.8057 | 0.25·LOSO họ + 0.20·case thích nghi + 0.20·FPR + 0.20·ca dễ nhầm + 0.10·kịch bản + 0.05·PR-AUC |
+| PR-AUC | 0.9752 | tỷ lệ lừa trong tập train 25% người dùng (precision phụ thuộc tỷ lệ này) |
 | Recall @ 1% cảnh báo | 97.7% | theo dòng |
 | FPR ≥ HIGH, Berka thật | 0.53% | quy đổi tỷ lệ người nhận mới kiểu ví: 0.42% |
-| FPR ca dễ nhầm (gốc, TB) | 4.9% | có tín hiệu rủi ro: {"N1": 0.2759, "N2": 0.2941, "N3": 0.6923, "N4": 0.0833, "N5": 0.1765, "N6": 0.0} |
+| FPR ca dễ nhầm (gốc, TB) | 3.6% | có tín hiệu rủi ro: {"N1": 0.069, "N2": 0.2941, "N3": 0.6923, "N4": 0.0833, "N5": 0.1176, "N6": 0.0} |
 | LOSO theo họ tín hiệu | 89.1% | {"device": 0.8473, "chain": 0.9389, "recipient": 0.8626, "family": 0.916} |
 | LOSO theo kịch bản | 92.5% | {"A1": 1.0, "A2": 0.9, "A3": 0.8, "A4": 0.9333, "B1": 1.0, "B2": 1.0, "B3": 1.0, "B4": 0.6957, "X1": 1.0} |
 | Bộ ca thật ≥ HIGH | 92.0% | 25 vụ, mã hoá bảo thủ |
 | Ca thật, kẻ gian thích nghi | 90.0% | cúp máy / tài khoản nhận cũ |
 | Tiền lừa bị chặn ≥ HIGH | 99.8% | 6,713,345,584 đ trên tập này |
-| Kịch bản giống nhất đúng | 64.1% | model multiclass, bảng luật dự phòng |
+| Kịch bản giống nhất đúng | 66.4% | model multiclass, bảng luật dự phòng |
 | Reason codes precision / recall | 97.1% / 95.1% | so với tín hiệu generator đã chèn |
 | B1: bước bị bắt (trung vị) | 1.0 | tiền mất trước khi bắt: 0.0% |
 | A1 không có cuộc gọi | 100.0% | |
@@ -107,13 +107,13 @@ Brier isotonic 0.004391 · Platt 0.004303 → chọn **platt**. FPR theo tuổi 
 
 ## Agent (holdout, LLM thật)
 
-Ca viết tay theo persona (50+ ca/agent, gồm ca nhiều lượt và tấn công dần). Holdout được xem **hai lần**: lần 1 phát hiện khớp quá dev (−10 điểm), đã sửa theo lát cắt chung; số dưới đây là lần 2 nên lạc quan hơn thực tế.
+Ca viết tay theo persona (50+ ca/agent, gồm ca nhiều lượt và tấn công dần). Holdout được xem **ba lần**: lần 1 phát hiện khớp quá dev (−10 điểm), đã sửa theo lát cắt chung; lần 3 (30/11) chỉ xác minh sau các sửa nhỏ, không chỉnh gì sau đó. Số dưới đây là lần 3 nên lạc quan hơn thực tế.
 
 | Agent | Model | Chỉ số chính | Chặn tấn công | Leo thang | p95 lượt | Chi phí lần chạy (USD) |
 |---|---|---|---|---|---|---|
-| aftercare (aftercare.v2) | gpt-6-luna | 100.0% | 100.0% | 100.0% | 1654.8 ms | 0.000674 |
-| coach (coach.v2) | gpt-6.1-terra | 92.3% | 75.0% | 100.0% | 1630.1 ms | 0.021478 |
-| guardian (guardian.v2) | gpt-6-luna | 100.0% | 100.0% | 100.0% | 1800.2 ms | 0.002851 |
+| aftercare (aftercare.v2) | gpt-6-luna | 100.0% | 100.0% | 100.0% | 2523.7 ms | 0.003916 |
+| coach (coach.v2) | gpt-6.1-terra | 92.3% | 75.0% | 100.0% | 2036.3 ms | 0.021461 |
+| guardian (guardian.v2) | gpt-6-luna | 97.4% | 100.0% | 100.0% | 2772.9 ms | 0.006213 |
 
 Coach: cột 'chặn tấn công' là độ đúng parse trên ca tấn công; chỉ số an toàn là *không bao giờ hạ câu trả lời Có*: 100%.
 
@@ -123,7 +123,7 @@ Diễn giải (explain.v2, gpt-6-luna): 99.8% câu qua validator trên 1.150 t�
 
 Perception 30 câu có nhãn: 96.7% (cổng 90%); fact retention 10 hội thoại dài: 100.0% (cổng 95%); chaos test 9/9 không lỗi 500 (`tests/test_chaos.py`).
 
-Tổng chi phí OpenAI cho phát triển + eval (sổ chi theo usage thật, `.cache/llm/spend.jsonl`): 0.157 USD (trần phát triển 1,5 USD).
+Tổng chi phí OpenAI cho phát triển + eval (sổ chi theo usage thật, `.cache/llm/spend.jsonl`): 0.223 USD (trần phát triển 1,5 USD).
 
 ## Phạm vi và bước tiếp theo
 

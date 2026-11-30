@@ -76,7 +76,7 @@ Không dùng deep learning hay model chuỗi riêng: dữ liệu bảng, cần g
 - `recipient_flagged` → ≥ 80.
 - `coached = 1` ∧ ≥ 1 reason code khác → ≥ 80.
 - `recipient_report_count` ≥ 3 → ≥ 60.
-- `recipient_account_age_days` < 7 ∧ `recipient_unique_senders_24h` ≥ 5 (mẫu tài khoản trung gian) → ≥ 80.
+- `recipient_account_age_days` < 7 ∧ `recipient_unique_senders_24h` ≥ 5 ∧ không phải tổ chức đã đăng ký với ví (mẫu tài khoản trung gian) → ≥ 80.
 
 Đặc trưng người nhận chỉ là số tổng hợp do `api/` tính từ dữ liệu của chính ví; không gửi danh tính người gửi khác. Hard negative bổ sung: tiểu thương mới mở tài khoản, nhận tiền từ nhiều khách (tuổi tài khoản thấp, nhiều người gửi, số tiền nhỏ, không bị báo cáo).
 

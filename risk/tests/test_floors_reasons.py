@@ -100,3 +100,10 @@ def test_inbound_bait_is_stated_as_chain():
     from app.reasons import TRIGGERS
     assert TRIGGERS["ESCALATING_CHAIN"](feats(inbound_bait=1.0))
     assert not TRIGGERS["ESCALATING_CHAIN"](feats())
+
+
+def test_mule_floor_skips_registered_org():
+    # a newly opened, wallet-registered shop with many buyers is not a mule (dev N6: 55% of false CRITICALs)
+    f = feats(recipient_account_age_days=3, recipient_unique_senders_24h=8, recipient_is_registered_org=1)
+    score, codes = apply_floors(f, 20, [])
+    assert score == 20 and "MULE_PATTERN" not in codes

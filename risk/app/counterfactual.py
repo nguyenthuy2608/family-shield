@@ -1,5 +1,7 @@
 """Task 19: counterfactual explanations — switch off one user-changeable signal, re-score, keep <= 2 that lower risk.
-All toggled features are monotone (↑) and floors are monotone, so a counterfactual can never score higher."""
+on_call and remote_access_app are monotone (↑) in the model; pasted_account is not constrained (switching it off can
+raise the score by a few points). Only toggles whose re-score is strictly lower are shown, so the text never claims
+a reduction that does not happen."""
 from app.rules import level_of
 
 TOGGLES = {  # request field -> phrase ("Nếu ...")

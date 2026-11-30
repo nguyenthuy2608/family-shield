@@ -1,4 +1,4 @@
-from app.features import build_features
+from app.features import build_features, scenario_context
 from app.reasons import TRIGGERS, apply_floors, code_contributions, top_reasons
 from app.rules import level_of, rule_score
 from app.scenarios import likely_scenario
@@ -12,10 +12,10 @@ def set_model(model) -> None:
     _model = model
 
 
-def _likely(engine: str, codes: list[str], per_code: dict, f: dict):
+def _likely(engine: str, codes: list[str], per_code: dict, f: dict, req: ScoreRequest):
     if engine == "model" and getattr(_model, "scenario_booster", None) is not None:
         try:
-            return _model.likely(f)
+            return _model.likely(f, scenario_context(req.user_age_group, req.at, req.coaching.caller_identity))
         except Exception:  # fall through to the rule table
             pass
     # rule table over every code whose condition holds, not only the 3 shown (spec §7b: codes and features)
@@ -47,6 +47,6 @@ def score_request(req: ScoreRequest, with_counterfactuals: bool = True) -> Score
         engine=engine,
         model_version=version,
         contributions={c: round(per_code.get(c, 0.0), 3) for c in codes},
-        likely_scenario=_likely(engine, codes, per_code, f),
+        likely_scenario=_likely(engine, codes, per_code, f, req),
         counterfactuals=cfs,
     )

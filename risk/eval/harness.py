@@ -29,7 +29,7 @@ from data.generate import split_by_user
 from eval import diagnose
 from app.scenarios import by_code
 from eval.diagnose import SCAM, missing_signals, present
-from train.train import SEED, TARGET_NEW_RECIPIENT_SHARE, featurize, train
+from train.train import SEED, TARGET_NEW_RECIPIENT_SHARE, context_matrix, featurize, train
 
 ROOT = Path(__file__).resolve().parent.parent
 REPORTS = ROOT / "reports"
@@ -70,7 +70,7 @@ def score_rows(model: RiskModel, X: np.ndarray, meta: pd.DataFrame) -> pd.DataFr
     scores, levels, codes_all, likely = [], [], [], []
     scen = None
     if model.scenario_booster is not None:
-        scen = [likely_from_proba(p, model.scenario_classes).code for p in model.scenario_proba(X)]
+        scen = [likely_from_proba(p, model.scenario_classes).code for p in model.scenario_proba(np.hstack([X, context_matrix(meta)]))]
     for i in range(len(X)):
         f = dict(zip(FEATURE_NAMES, X[i]))
         c = dict(zip(FEATURE_NAMES, contrib[i, :-1]))
